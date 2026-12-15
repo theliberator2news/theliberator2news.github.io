@@ -40,6 +40,7 @@ jobs:
         env:
           REDDIT_CLIENT_ID: ${{ secrets.REDDIT_CLIENT_ID }}
           REDDIT_CLIENT_SECRET: ${{ secrets.REDDIT_CLIENT_SECRET }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
         run: node scripts/update.mjs
 
       - name: Assemble site
@@ -48,6 +49,8 @@ jobs:
           cp index.html style.css app.js favicon.svg _site/
           cp data/feed.json _site/data/feed.json
           touch _site/.nojekyll
+          # make browsers load the newest code right after an update
+          sed -i "s/?v=[0-9a-z]*\"/?v=${GITHUB_SHA::8}\"/g" _site/index.html
 
       - name: Keep the schedule alive
         # GitHub pauses scheduled jobs in repos with no commits for 60 days. This makes a tiny commit every ~50 days.
