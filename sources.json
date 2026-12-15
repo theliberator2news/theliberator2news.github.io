@@ -134,10 +134,10 @@
   },
   "community": {
     "_help": "Optional public sharing. See README step 5. Leave blank to turn it off.",
-    "formUrl": "",
-    "formLinkField": "",
-    "formCategoryField": "",
-    "sheetCsvUrl": ""
+    "formUrl": "https://docs.google.com/forms/d/e/1FAIpQLSdV8V_WgNINj86UGH-wmLxq49mP_rBb8_YElXIEhacE9pmNSw/viewform",
+    "formLinkField": "entry.2112938057",
+    "formCategoryField": "entry.558737190",
+    "sheetCsvUrl": "https://docs.google.com/spreadsheets/d/e/2PACX-1vTw0cxUQSevRXnrDMFpunWrm-vNSO-agf6KTLIFOZovBPo2lSalE_pw7Pku3fZBSHCZQHL6nUxqswOC/pub?gid=762927831&single=true&output=csv"
   },
   "settings": {
     "keepDays": 7,
