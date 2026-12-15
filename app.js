@@ -10,13 +10,16 @@
     x: { label: 'X', color: 'var(--x)' },
     rumble: { label: 'Rumble', color: 'var(--rb)' },
     streamable: { label: 'Streamable', color: 'var(--st)' },
+    tiktok: { label: 'TikTok', color: 'var(--tt)' },
+    instagram: { label: 'Instagram', color: 'var(--ig)' },
     link: { label: 'Link', color: 'var(--muted)' },
   };
   const store = {
     get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { toast('Your browser blocked saving. Use Export to keep a copy.'); } },
   };
-  const prefs = Object.assign({ sort: 'hot', off: [], hideShorts: false }, store.get(LS.prefs, {}));
+  const prefs = Object.assign({ sort: 'hot', off: [], len: 'any' }, store.get(LS.prefs, {}));
+  delete prefs.hideShorts;
   const S = {
     feed: null,
     items: [],
@@ -28,6 +31,8 @@
     shown: 0,
     playing: -1,
     pendingFeed: null,
+    redditItems: [],
+    redditStatus: [],
   };
 
   // ---------- helpers ----------
@@ -42,6 +47,20 @@
     if (s < 3600) return `${Math.floor(s / 60)}m ago`;
     if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
     return `${Math.floor(s / 86400)}d ago`;
+  };
+  const fmtDur = (s) => {
+    if (!s || s < 1) return '';
+    s = Math.round(s);
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = String(s % 60).padStart(2, '0');
+    return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
+  };
+  const isShort = (i) => (!!i.short && !(i.dur > 180)) || i.platform === 'tiktok' || i.platform === 'instagram' || (i.dur > 0 && i.dur <= 60);
+  const LENGTHS = {
+    any: () => true,
+    short: isShort,
+    u5: (i) => isShort(i) || (i.dur > 0 && i.dur <= 300),
+    mid: (i) => i.dur > 300 && i.dur <= 1200,
+    long: (i) => i.dur > 1200,
   };
   let toastTimer;
   function toast(msg) {
@@ -67,10 +86,102 @@
       const id = u.searchParams.get('shortVideoId') || (u.pathname.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i) || [])[0];
       if (id) return { kind: 'brighteon', id: id.toLowerCase() };
     }
+    if (host.endsWith('tiktok.com')) {
+      if ((m = u.pathname.match(/\/video\/(\d+)/))) return { kind: 'tiktok', id: m[1], user: (u.pathname.match(/^\/@([^/]+)/) || [])[1] };
+      if (/^v[mt]\./.test(host) || u.pathname.startsWith('/t/')) return { kind: 'tiktok-short', url: u.href };
+    }
+    if (host === 'instagram.com' && (m = u.pathname.match(/^\/(?:[\w.]+\/)?(reels?|tv)\/([\w-]+)/))) return { kind: 'instagram', id: m[2] };
     if (host === 'rumble.com' && u.pathname.length > 2) return { kind: 'rumble', url: u.origin + u.pathname };
     if (host === 'streamable.com' && (m = u.pathname.match(/^\/(?:e\/)?(\w+)/))) return { kind: 'streamable', id: m[1] };
     if ((host.endsWith('reddit.com') || host === 'redd.it') && (m = u.pathname.match(/comments\/(\w+)/) || (host === 'redd.it' && u.pathname.match(/^\/(\w+)/)))) return { kind: 'reddit', id: m[1] };
     return null;
+  }
+
+  // ---------- Reddit (loaded by the visitor's browser; Reddit blocks GitHub's servers) ----------
+  const unamp = (s) => String(s || '').replace(/&amp;/g, '&');
+  function redditToItem(d, category) {
+    if (!d || d.over_18 || d.stickied || d.removed_by_category) return null;
+    const post = d.crosspost_parent_list?.[0] || d;
+    const rv = post.secure_media?.reddit_video || post.media?.reddit_video;
+    let embed = null, dur = null, vertical = false;
+    if (rv && (rv.hls_url || rv.fallback_url)) {
+      embed = { type: 'reddit', hls: unamp(rv.hls_url), mp4: unamp(rv.fallback_url), w: rv.width, h: rv.height };
+      dur = rv.duration || null; vertical = rv.height > rv.width;
+    } else {
+      const v = parseVideoUrl(post.url_overridden_by_dest || post.url || '');
+      if (v?.kind === 'youtube') embed = { type: 'youtube', id: v.id };
+      else if (v?.kind === 'brighteon') embed = { type: 'brighteon', id: v.id };
+      else if (v?.kind === 'streamable') embed = { type: 'iframe', src: `https://streamable.com/e/${v.id}` };
+      else if (v?.kind === 'tiktok') embed = { type: 'tiktok', id: v.id };
+      else if (post.post_hint === 'rich:video' || post.secure_media?.oembed?.type === 'video') {
+        const src = unamp((String(post.secure_media_embed?.content || post.secure_media?.oembed?.html || '').match(/src="([^"]+)"/) || [])[1]);
+        if (/^https:\/\//.test(src)) embed = { type: 'iframe', src };
+        else if (v?.kind === 'x') embed = { type: 'x', id: v.id };
+      }
+    }
+    if (!embed) return null;
+    let thumb = post.preview?.images?.[0]?.source?.url || d.preview?.images?.[0]?.source?.url || (/^https?:/.test(d.thumbnail) ? d.thumbnail : null);
+    if (!thumb && embed.type === 'youtube') thumb = `https://i.ytimg.com/vi/${embed.id}/hqdefault.jpg`;
+    return {
+      id: 'rd:' + d.id, platform: 'reddit', category, title: d.title, url: 'https://www.reddit.com' + d.permalink, embed,
+      thumb: thumb ? unamp(thumb) : null, source: 'r/' + d.subreddit, sourceKey: 'rd:' + String(d.subreddit).toLowerCase(),
+      published: new Date(d.created_utc * 1000).toISOString(),
+      stats: { score: d.score, comments: d.num_comments, ratio: d.upvote_ratio },
+      ...(dur ? { dur } : {}), ...((vertical && dur && dur <= 180) || embed.type === 'tiktok' ? { short: true } : {}),
+    };
+  }
+  function rankReddit(items) {
+    const hours = (i) => Math.max(0.5, (Date.now() - Date.parse(i.published)) / 3600e3);
+    const vel = (i) => ((i.stats.score || 0) + 2 * (i.stats.comments || 0)) / hours(i);
+    const sorted = items.slice().sort((a, b) => vel(a) - vel(b));
+    sorted.forEach((i, k) => {
+      const fresh = 1 / (1 + hours(i) / 12);
+      i.hot = Math.round((((k + 1) / sorted.length) * 0.75 + fresh * 0.25) * 1000) / 1000;
+      const s = i.stats;
+      if ((s.comments || 0) >= 15) {
+        const split = 1 - Math.min(1, Math.abs((s.ratio ?? 1) - 0.5) * 2);
+        const talk = Math.min(3, s.comments / ((s.score || 0) + 1));
+        i.heat = Math.round(Math.log10(1 + s.comments) * (0.6 * split + 0.4 * Math.min(1, talk / 1.5)) * 1000) / 1000;
+      } else i.heat = 0;
+    });
+  }
+  async function loadReddit(subs) {
+    if (!subs?.length) return;
+    const groups = {};
+    for (const r of subs) (groups[r.category] ||= []).push(r.sub);
+    const status = [];
+    const items = [];
+    await Promise.all(Object.entries(groups).map(async ([category, list]) => {
+      const url = `https://www.reddit.com/r/${list.join('+')}/hot.json?limit=100&raw_json=1`;
+      try {
+        let json;
+        const cached = (() => { try { return JSON.parse(sessionStorage.getItem(url)); } catch { return null; } })();
+        if (cached && Date.now() - cached.t < 10 * 60e3) json = cached.json;
+        else {
+          const r = await fetch(url);
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          json = await r.json();
+          try { sessionStorage.setItem(url, JSON.stringify({ t: Date.now(), json })); } catch {}
+        }
+        const got = (json?.data?.children || []).map((c) => redditToItem(c.data, category)).filter(Boolean);
+        items.push(...got);
+        for (const sub of list) status.push({ key: 'rd:' + sub.toLowerCase(), name: 'r/' + sub, platform: 'reddit', category, ok: true, count: got.filter((i) => i.sourceKey === 'rd:' + sub.toLowerCase()).length, browser: true });
+      } catch (e) {
+        for (const sub of list) status.push({ key: 'rd:' + sub.toLowerCase(), name: 'r/' + sub, platform: 'reddit', category, ok: false, error: e.message === 'Failed to fetch' ? 'blocked by your browser or network' : e.message, count: 0, browser: true });
+      }
+    }));
+    const have = new Set(S.items.filter((i) => !i.id.startsWith('rd:')).map((i) => i.id));
+    const seen = new Set();
+    const fresh = items.filter((i) => {
+      if (seen.has(i.id) || (i.embed.type === 'youtube' && have.has('yt:' + i.embed.id))) return false;
+      seen.add(i.id); return true;
+    });
+    rankReddit(fresh);
+    S.redditItems = fresh;
+    S.redditStatus = status;
+    S.items = [...S.items.filter((i) => i.platform !== 'reddit' || !i.id.startsWith('rd:') || !fresh.length), ...fresh];
+    renderPlatforms();
+    if ($('#player').hidden && window.scrollY < 300) render(); else renderStatus();
   }
 
   // ---------- loading ----------
@@ -82,7 +193,7 @@
 
   function applyFeed(feed) {
     S.feed = feed;
-    S.items = feed.items || [];
+    S.items = [...(feed.items || []), ...S.redditItems];
     const site = feed.site || {};
     if (site.name) { $('#siteName').textContent = site.name; document.title = `${site.name} · Video Wire`; }
     $('#tagline').textContent = site.tagline || '';
@@ -90,6 +201,7 @@
     renderStatus();
     renderPlatforms();
     render();
+    loadReddit(feed.reddit);
   }
 
   function renderStatus() {
@@ -124,7 +236,7 @@
     if (v === 'community') list = list.filter((i) => i.community);
     if (v !== 'saved') {
       list = list.filter((i) => !prefs.off.includes(i.platform));
-      if (prefs.hideShorts) list = list.filter((i) => !i.short);
+      list = list.filter(LENGTHS[prefs.len] || LENGTHS.any);
     }
     if (S.q) {
       const words = S.q.toLowerCase().split(/\s+/).filter(Boolean);
@@ -186,7 +298,7 @@
     if (i.heat > 0 && i.heat >= heatCut) flags.push('<span class="flag heat">Heated</span>');
     if (i.pick) flags.push('<span class="flag pick">Bright pick</span>');
     if (i.community) flags.push('<span class="flag comm">Shared</span>');
-    if (i.short) flags.push('<span class="flag">Short</span>');
+    if (isShort(i) && prefs.len !== 'short') flags.push('<span class="flag">Short</span>');
     const thumb = i.thumb
       ? `<img loading="lazy" src="${esc(i.thumb)}" alt="" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'ph',textContent:'${esc(p.label)}'}))">`
       : `<div class="ph">${esc(p.label)}</div>`;
@@ -195,6 +307,7 @@
       <div class="thumb">${thumb}
         <div class="flags">${flags.join('')}</div>
         <span class="tag"><i></i>${esc(p.label)}</span>
+        ${fmtDur(i.dur) ? `<span class="dur">${fmtDur(i.dur)}</span>` : ''}
         <button class="save ${isSaved(i.id) ? 'on' : ''}" data-save="${idx}" title="${isSaved(i.id) ? 'Remove from saved' : 'Save'}" aria-label="Save">
           <svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>
       </div>
@@ -209,7 +322,8 @@
     const view = S.view;
     $$('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.view === view));
     $$('#sort button').forEach((b) => b.classList.toggle('on', b.dataset.sort === prefs.sort));
-    $('#hideShorts').checked = prefs.hideShorts;
+    $$('#len button').forEach((b) => b.classList.toggle('on', b.dataset.len === prefs.len));
+    $('#grid').classList.toggle('shorts', prefs.len === 'short' && view !== 'saved');
     $('#savedCount').textContent = S.saved.length;
     $('#controls').hidden = view === 'saved' || view === 'sources';
     $('#savedTools').hidden = view !== 'saved';
@@ -248,7 +362,7 @@
 
   function more() {
     const batch = S.list.slice(S.shown, S.shown + 48);
-    const featureFirst = S.shown === 0 && S.view !== 'saved' && prefs.sort === 'hot' && !S.q;
+    const featureFirst = S.shown === 0 && S.view !== 'saved' && prefs.sort === 'hot' && !S.q && prefs.len !== 'short';
     $('#grid').insertAdjacentHTML('beforeend', batch.map((i, k) => cardHTML(i, S.shown + k, featureFirst && k === 0)).join(''));
     S.shown += batch.length;
   }
@@ -256,13 +370,13 @@
 
   function renderSources() {
     const f = S.feed || {};
-    const rows = (f.sources || []).map((s) => {
+    const rows = [...(f.sources || []), ...S.redditStatus].sort((a, b) => a.platform.localeCompare(b.platform) || String(a.name).localeCompare(String(b.name))).map((s) => {
       const muted = S.muted.has(s.key);
       return `<tr>
         <td>${esc(PLATFORMS[s.platform]?.label || s.platform)}</td>
         <td><b>${esc(s.name)}</b></td>
         <td>${esc(s.category === 'auto' ? 'mixed' : s.category || '')}</td>
-        <td>${s.ok ? `<span class="ok">● ${s.count} videos</span>` : `<span class="bad">● not working: ${esc(s.error || '')}</span>`}</td>
+        <td>${s.ok ? `<span class="${s.count ? 'ok' : 'bad'}">● ${s.count} videos${s.browser ? ' (loaded in your browser)' : ''}</span>` : `<span class="bad">● not working: ${esc(s.error || '')}</span>`}</td>
         <td><button class="btn ${muted ? 'primary' : ''}" data-togglemute="${esc(s.key)}">${muted ? 'Hidden · show' : 'Hide'}</button></td>
       </tr>`;
     }).join('');
@@ -320,7 +434,9 @@
     const frame = (src, tall) => { st.innerHTML = `<div class="frame${tall ? ' tall' : ''}"><iframe src="${esc(src)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`; };
     if (e.type === 'youtube') frame(`https://www.youtube-nocookie.com/embed/${encodeURIComponent(e.id)}?autoplay=1&rel=0&playsinline=1`, i.short);
     else if (e.type === 'brighteon') frame(`https://www.brighteon.com/embed/${encodeURIComponent(e.id)}`);
-    else if (e.type === 'iframe' && /^https:\/\//.test(e.src)) frame(e.src);
+    else if (e.type === 'iframe' && /^https:\/\//.test(e.src)) frame(e.src, i.short);
+    else if (e.type === 'tiktok') frame(`https://www.tiktok.com/player/v1/${encodeURIComponent(e.id)}?autoplay=1&rel=0&description=1`, true);
+    else if (e.type === 'instagram') { frame(`https://www.instagram.com/reel/${encodeURIComponent(e.id)}/embed/`, true); $('.frame', st).classList.add('ig'); }
     else if (e.type === 'x') {
       st.innerHTML = '<div class="xwrap"></div>';
       loadTwitter().then(() => window.twttr.widgets.createTweet(e.id, $('.xwrap', st), { theme: 'dark', dnt: true, conversation: 'none', align: 'center' }))
@@ -352,7 +468,7 @@
     document.body.style.overflow = 'hidden';
     stage(i);
     const p = PLATFORMS[i.platform] || PLATFORMS.link;
-    $('#pMeta').textContent = [p.label, i.source, ago(i.published || i.firstSeen), ...statsLine(i)].filter(Boolean).join('  ·  ');
+    $('#pMeta').textContent = [p.label, i.source, fmtDur(i.dur), ago(i.published || i.firstSeen), ...statsLine(i)].filter(Boolean).join('  ·  ');
     $('#pTitle').textContent = i.title;
     $('#pOpen').href = i.url;
     $('#pPos').textContent = `${idx + 1} / ${S.list.length}`;
@@ -403,6 +519,14 @@
       return { ...base, id: 'yt:' + v.id, platform: 'youtube', title, source, embed: { type: 'youtube', id: v.id }, thumb: `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`, short: !!v.short, url: `https://www.youtube.com/watch?v=${v.id}` };
     }
     if (v.kind === 'x') return { ...base, id: 'x:' + v.id, platform: 'x', title: note || `Video post by @${v.user}`, source: '@' + v.user, embed: { type: 'x', id: v.id }, thumb: null, url: `https://x.com/${v.user}/status/${v.id}` };
+    if (v.kind === 'tiktok') {
+      let title = note || 'TikTok video', source = '@' + (v.user || 'tiktok'), thumb = null;
+      const page = `https://www.tiktok.com/@${v.user || 'x'}/video/${v.id}`;
+      try { const o = await (await fetch(`https://www.tiktok.com/oembed?url=${encodeURIComponent(page)}`)).json(); if (o.title) title = o.title; if (o.author_unique_id) source = '@' + o.author_unique_id; thumb = o.thumbnail_url || null; } catch {}
+      return { ...base, id: 'tt:' + v.id, platform: 'tiktok', title, source, embed: { type: 'tiktok', id: v.id }, thumb, short: true, url: page };
+    }
+    if (v.kind === 'tiktok-short') return { ...base, id: 'tt:' + v.url, platform: 'tiktok', title: note || 'TikTok video', source: 'TikTok', embed: { type: 'link' }, thumb: null, short: true };
+    if (v.kind === 'instagram') return { ...base, id: 'ig:' + v.id, platform: 'instagram', title: note || 'Instagram reel', source: 'Instagram', embed: { type: 'instagram', id: v.id }, thumb: null, short: true, url: `https://www.instagram.com/reel/${v.id}/` };
     if (v.kind === 'brighteon') return { ...base, id: 'bt:' + v.id, platform: 'brighteon', title: note || 'Brighteon video', source: 'Brighteon', embed: { type: 'brighteon', id: v.id }, thumb: null, url: `https://www.brighteon.com/${v.id}` };
     if (v.kind === 'streamable') return { ...base, id: 'st:' + v.id, platform: 'streamable', title: note || 'Streamable video', source: 'Streamable', embed: { type: 'iframe', src: `https://streamable.com/e/${v.id}` }, thumb: null };
     if (v.kind === 'rumble') {
@@ -457,7 +581,10 @@
     prefs.off = prefs.off.includes(p) ? prefs.off.filter((x) => x !== p) : [...prefs.off, p];
     savePrefs(); renderPlatforms(); render();
   });
-  $('#hideShorts').addEventListener('change', (e) => { prefs.hideShorts = e.target.checked; savePrefs(); render(); });
+  $('#len').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-len]'); if (!b) return;
+    prefs.len = b.dataset.len; savePrefs(); render();
+  });
   let qTimer;
   $('#q').addEventListener('input', (e) => { clearTimeout(qTimer); qTimer = setTimeout(() => { S.q = e.target.value.trim(); if (S.view === 'sources') S.view = 'all'; render(); }, 150); });
   $('#trendWords').addEventListener('click', (e) => {

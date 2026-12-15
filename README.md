@@ -10,7 +10,9 @@ Everything here is free: GitHub hosts the site and runs the updater every 30 min
 - See the names and topics that show up across several channels in the last 24 hours
 - Watch videos in a big player and jump between them with the arrow keys or J and K
 - **Save** videos and add private notes. Saves stay in their own browser, and **Export/Import backup** moves them to another device.
-- **Paste a link** from X, YouTube, Rumble, Brighteon, Reddit or Streamable to save it
+- Filter by length: **Shorts** (YouTube Shorts, TikToks, Reels and short vertical clips, shown as tall phone-style cards), **Under 5 min**, **5–20 min** or **20 min+**. This works within each section, so Politics + Shorts gives you political shorts.
+- See each video's length on its thumbnail
+- **Paste a link** from X, YouTube, TikTok, Instagram Reels, Rumble, Brighteon, Reddit or Streamable to save it
 - **Share publicly** (optional, see step 6): pasted links are checked for a video and for explicit content, then appear for everyone under "Shared by viewers"
 - Hide any source they don't want to see
 
@@ -103,18 +105,21 @@ Use the part of the pre-filled link **before** the `?` for `formUrl`, and the tw
 
 ---
 
-## 7. Optional: a free Reddit key (recommended)
+## 7. Optional: video lengths for YouTube (free key, recommended)
 
-Reddit often blocks requests from GitHub's servers. If the **Sources** tab shows Reddit sources as "not working: HTTP 403", add a free key:
+Video lengths for Reddit, X and Brighteon videos are filled in automatically. YouTube doesn't include lengths in its feed, so the updater tries to read each new video's page. YouTube often blocks that from GitHub's servers, so for reliable YouTube lengths, add a free YouTube key (no credit card needed):
 
-1. Sign in to Reddit and go to **https://www.reddit.com/prefs/apps** → **create another app**.
-2. Name it anything, choose **script**, and enter `http://localhost` as the redirect uri. Click **create app**.
-3. Copy the short code under the app name (the **client id**) and the **secret**.
-4. On GitHub: **Settings** → **Secrets and variables** → **Actions** → **New repository secret**. Add two secrets:
-   - `REDDIT_CLIENT_ID`: the short code
-   - `REDDIT_CLIENT_SECRET`: the secret
+1. Go to **https://console.cloud.google.com** and sign in with a Google account.
+2. Create a project (any name).
+3. Open **APIs & Services** → **Library**, search for **YouTube Data API v3**, and click **Enable**.
+4. Open **APIs & Services** → **Credentials** → **Create credentials** → **API key**. Copy the key.
+5. On GitHub: **Settings** → **Secrets and variables** → **Actions** → **New repository secret**. Name it `YOUTUBE_API_KEY` and paste the key.
 
-If Reddit asks you to apply for API access, you can skip this step. The rest of the site still works.
+The free allowance covers this site many times over.
+
+### About Reddit
+
+Reddit blocks GitHub's servers and stopped giving out free API keys in November 2025. So Reddit videos are loaded by each visitor's own browser when they open the site. The Sources tab shows them as "loaded in your browser". Reddit lets each visitor make about 10 requests a minute, and the site uses 3 per visit and reuses them for 10 minutes. Some ad blockers and privacy extensions block this, in which case that visitor just won't see Reddit videos.
 
 ---
 
@@ -123,6 +128,7 @@ If Reddit asks you to apply for API access, you can skip this step. The rest of 
 Edit `sources.json` on GitHub with the ✏️ pencil:
 
 - **YouTube**: add `{ "handle": "@ChannelHandle", "category": "politics" }`. The handle is the `@name` in the channel's YouTube address.
+- **YouTube by channel id** (more reliable than handles): `{ "id": "UC...", "name": "Channel name", "category": "politics" }`. The id is in the channel's address after `/channel/`, or on the channel's About page under "Share channel → Copy channel ID".
 - **Reddit**: add `{ "sub": "SubredditName", "category": "politics" }`. Only video posts are kept.
 - **Brighteon**: add any Brighteon browse, category or channel page with `{ "url": "...", "category": "politics", "label": "Name" }`.
 - **Category** must be `politics`, `health` or `other`.
@@ -132,7 +138,7 @@ The site republishes automatically after each change. The **Sources** tab shows 
 
 ## Good to know
 
-- **X profiles can't be tracked automatically for free.** X charges for API access, so X videos come in only through links people paste.
+- **X, TikTok and Instagram accounts can't be tracked automatically for free.** None of them offer a free feed, so their videos come in through links people paste (and TikToks that get posted on Reddit). Instagram doesn't let the site read a reel's title, so shared reels use the note as their title.
 - **Saved videos are per browser.** Clearing browser data erases them, so export a backup now and then.
 - **Brighteon and BrightNews.ai** are read from their public pages. If either site changes its layout, those sources may stop working until the updater is adjusted. Check the Sources tab.
 - **Videos play from the original sites.** Nothing is downloaded or rehosted.

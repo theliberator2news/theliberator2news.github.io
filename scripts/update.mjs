@@ -31,6 +31,18 @@ const stripTags = (s = '') => decode(String(s).replace(/<[^>]*>/g, ' ')).replace
 const clip = (s = '', n = 280) => (s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s);
 const toISO = (v) => { const d = new Date(v); return isNaN(d) ? null : d.toISOString(); };
 
+// "1:02:03" / "6:38" / 398 -> seconds
+export function parseClock(s) {
+  if (typeof s === 'number') return s > 0 ? Math.round(s) : null;
+  const m = String(s ?? '').trim().match(/^(?:(\d+):)?(\d{1,2}):(\d{2})$/);
+  return m ? +(m[1] || 0) * 3600 + +m[2] * 60 + +m[3] : (/^\d+(\.\d+)?$/.test(String(s ?? '').trim()) ? Math.round(+s) || null : null);
+}
+// "PT1H2M3S" -> seconds
+export function parseISODur(s) {
+  const m = String(s || '').match(/^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/);
+  return m ? +(m[1] || 0) * 86400 + +(m[2] || 0) * 3600 + +(m[3] || 0) * 60 + +(m[4] || 0) : null;
+}
+
 async function get(url, { headers = {}, timeout = 20000, json = false, method = 'GET', body } = {}) {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), timeout);
@@ -86,6 +98,11 @@ export function parseVideoUrl(raw) {
     const id = u.searchParams.get('shortVideoId') || (u.pathname.match(new RegExp(`(${UUID})`, 'i')) || [])[1];
     if (id) return { kind: 'brighteon', id: id.toLowerCase() };
   }
+  if (host.endsWith('tiktok.com')) {
+    if ((m = u.pathname.match(/\/video\/(\d+)/))) return { kind: 'tiktok', id: m[1], user: (u.pathname.match(/^\/@([^/]+)/) || [])[1] };
+    if (/^v[mt]\./.test(host) || u.pathname.startsWith('/t/')) return { kind: 'tiktok-short', url: u.href };
+  }
+  if (host === 'instagram.com' && (m = u.pathname.match(/^\/(?:[\w.]+\/)?(reels?|tv)\/([\w-]+)/))) return { kind: 'instagram', id: m[2] };
   if (host === 'rumble.com' && u.pathname.length > 2) return { kind: 'rumble', url: u.origin + u.pathname };
   if (host === 'streamable.com' && (m = u.pathname.match(/^\/(?:e\/)?(\w+)/))) return { kind: 'streamable', id: m[1] };
   if ((host.endsWith('reddit.com') || host === 'redd.it') && (m = u.pathname.match(/comments\/(\w+)/) || (host === 'redd.it' && u.pathname.match(/^\/(\w+)/))))
@@ -146,6 +163,38 @@ export function parseYouTubeFeed(xml, src) {
   return items;
 }
 
+// Video lengths aren't in YouTube's feed. With a free YOUTUBE_API_KEY they come from the official API;
+// without one, from each new video's page (YouTube sometimes blocks this from GitHub's servers).
+// Lengths are remembered between runs, so each video is looked up once.
+async function addYouTubeLengths(items, state, perRun) {
+  const yt = items.filter((i) => i.platform === 'youtube');
+  const need = [...new Set(yt.map((i) => i.embed.id).filter((id) => !(id in state.durations)))];
+  const key = process.env.YOUTUBE_API_KEY;
+  let looked = 0;
+  if (key) {
+    for (let i = 0; i < need.length; i += 50) {
+      const ids = need.slice(i, i + 50);
+      try {
+        const j = await get(`https://www.googleapis.com/youtube/v3/videos?part=contentDetails&id=${ids.join(',')}&key=${key}`, { json: true });
+        for (const v of j.items || []) state.durations[v.id] = parseISODur(v.contentDetails?.duration) || 0;
+        looked += ids.length;
+      } catch (e) { console.log('YouTube API lengths failed: ' + e.message); break; }
+    }
+  } else {
+    let fails = 0;
+    await pool(need.slice(0, perRun), 4, async (id) => {
+      if (fails >= 6) return; // looks blocked; try again next run
+      try {
+        const html = await get(`https://www.youtube.com/watch?v=${id}`, { timeout: 12000, headers: { cookie: 'SOCS=CAI; CONSENT=YES+1' } });
+        const secs = +(html.match(/"lengthSeconds":"(\d+)"/) || [])[1] || parseISODur((html.match(/itemprop="duration" content="([^"]+)"/) || [])[1]);
+        if (secs) { state.durations[id] = secs; looked++; } else fails++;
+      } catch { fails++; }
+    });
+  }
+  for (const it of yt) { const d = state.durations[it.embed.id]; if (d > 0) it.dur = d; }
+  if (need.length) console.log(`YouTube lengths: looked up ${looked} of ${need.length} new videos${key ? ' (API key)' : ''}`);
+}
+
 async function fetchYouTube(src, state) {
   const channelId = await resolveChannel(src.handle || src.id, state.channelIds);
   src.key = 'yt:' + channelId;
@@ -187,8 +236,11 @@ export function redditPostToItem(d, src) {
   const post = d.crosspost_parent_list?.[0] || d;
   const rv = post.secure_media?.reddit_video || post.media?.reddit_video;
   let embed = null;
+  let dur = null, vertical = false;
   if (rv && (rv.hls_url || rv.fallback_url)) {
     embed = { type: 'reddit', hls: decode(rv.hls_url || ''), mp4: decode(rv.fallback_url || ''), w: rv.width, h: rv.height };
+    dur = rv.duration || null;
+    vertical = rv.height > rv.width;
   } else {
     const v = parseVideoUrl(post.url_overridden_by_dest || post.url || '');
     if (v?.kind === 'youtube') embed = { type: 'youtube', id: v.id };
@@ -215,6 +267,8 @@ export function redditPostToItem(d, src) {
     sourceKey: src.key,
     published: new Date(d.created_utc * 1000).toISOString(),
     stats: { score: d.score, comments: d.num_comments, ratio: d.upvote_ratio },
+    ...(dur ? { dur } : {}),
+    ...(vertical && dur && dur <= 180 ? { short: true } : {}),
   };
 }
 
@@ -255,7 +309,8 @@ export function parseBrighteonPage(html, src) {
             views: +(o.views ?? o.viewCount ?? 0) || 0,
             published: toISO(o.createdAt || o.publishedAt || o.createdDate || o.publishDate),
             channel: o.channelName || o.channel?.name || o.channel?.displayName || o.channel?.shortUrl || null,
-            duration: o.duration ?? null,
+            dur: parseClock(o.duration),
+            short: !!(o.isShort || o.isShortVideo || o.type === 'SHORT'),
           });
         }
         for (const v of Object.values(o)) walk(v, depth + 1);
@@ -266,16 +321,22 @@ export function parseBrighteonPage(html, src) {
 
   // 2) Plain links on the page
   const re = new RegExp(`<a[^>]+href="(?:https://(?:www\\.)?brighteon\\.com)?/(?:shorts\\?shortVideoId=)?(${UUID})"[^>]*>([\\s\\S]*?)</a>`, 'gi');
-  const titles = new Map();
+  const titles = new Map(), durs = new Map(), shorts = new Set();
   let m;
   while ((m = re.exec(html))) {
     const id = m[1].toLowerCase();
+    if (m[0].includes('shortVideoId')) shorts.add(id);
     const titleAttr = (m[0].match(/title="([^"]+)"/) || [])[1];
     const text = stripTags(m[2]) || decode(titleAttr || '');
-    if (!text || /^\d+(:\d+)+$/.test(text) || /views?\s*•/i.test(text)) continue;
-    if (!titles.has(id) || text.length > titles.get(id).length) titles.set(id, text);
+    if (!text || /views?\s*•/i.test(text)) continue;
+    const clock = (text.match(/(?:^|\s)((?:\d+:)?\d{1,2}:\d{2})$/) || [])[1];
+    if (/^(\d+:)?\d{1,2}:\d{2}$/.test(text)) { durs.set(id, parseClock(text)); continue; }
+    if (clock && !durs.has(id)) durs.set(id, parseClock(clock));
+    const clean = clock ? text.slice(0, -clock.length).trim() : text;
+    if (clean && (!titles.has(id) || clean.length > titles.get(id).length)) titles.set(id, clean);
   }
-  for (const [id, title] of titles) add({ id, title });
+  for (const v of found.values()) { v.dur ||= durs.get(v.id) || null; v.short ||= shorts.has(v.id); }
+  for (const [id, title] of titles) add({ id, title, dur: durs.get(id) || null, short: shorts.has(id) });
 
   return [...found.values()].map((v) => brighteonItem(v, src));
 }
@@ -293,6 +354,8 @@ function brighteonItem(v, src) {
     sourceKey: src.key,
     published: v.published || null,
     stats: v.views ? { views: v.views } : {},
+    ...(v.dur ? { dur: v.dur } : {}),
+    ...(v.short ? { short: true } : {}),
   };
 }
 
@@ -395,8 +458,14 @@ export function tweetToItem(j, url) {
   const media = (j.mediaDetails || []).find((m) => m.type === 'video' || m.type === 'animated_gif');
   if (!media && !j.video) return { reject: 'no video in this post' };
   const text = decode((j.text || '').replace(/https:\/\/t\.co\/\w+/g, '')).trim();
+  const vi = media?.video_info || {};
+  const ar = vi.aspect_ratio || [media?.original_info?.width, media?.original_info?.height];
+  const dur = vi.duration_millis ? Math.round(vi.duration_millis / 1000) : (j.video?.durationMs ? Math.round(j.video.durationMs / 1000) : null);
+  const vertical = ar && ar[1] > ar[0];
   return {
     item: {
+      ...(dur ? { dur } : {}),
+      ...(vertical && dur && dur <= 180 ? { short: true } : {}),
       id: 'x:' + j.id_str,
       platform: 'x',
       title: clip(text || `Video from @${j.user?.screen_name}`, 160),
@@ -411,7 +480,28 @@ export function tweetToItem(j, url) {
   };
 }
 
-async function checkCommunityLink(url, v, state) {
+async function finalUrl(url) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), 15000);
+  try { const r = await fetch(url, { redirect: 'follow', signal: ctrl.signal, headers: { 'user-agent': BROWSER_UA } }); return r.url; }
+  finally { clearTimeout(t); }
+}
+
+async function checkCommunityLink(url, v, state, note = '') {
+  if (v.kind === 'tiktok-short') {
+    const real = parseVideoUrl(await finalUrl(v.url));
+    if (real?.kind !== 'tiktok') return { reject: 'could not open this TikTok short link' };
+    v = real;
+  }
+  if (v.kind === 'tiktok') {
+    const page = `https://www.tiktok.com/@${v.user || 'x'}/video/${v.id}`;
+    let o = {};
+    try { o = await get(`https://www.tiktok.com/oembed?url=${encodeURIComponent(page)}`, { json: true }); } catch { /* still embeddable */ }
+    return { item: { id: 'tt:' + v.id, platform: 'tiktok', title: clip(o.title || note || `TikTok by @${o.author_unique_id || v.user || 'unknown'}`, 160), url: page, embed: { type: 'tiktok', id: v.id }, thumb: o.thumbnail_url || null, source: '@' + (o.author_unique_id || v.user || 'tiktok'), account: (o.author_unique_id || v.user || '').toLowerCase(), published: null, stats: {}, short: true } };
+  }
+  if (v.kind === 'instagram') {
+    return { item: { id: 'ig:' + v.id, platform: 'instagram', title: clip(note || 'Instagram reel', 160), url: `https://www.instagram.com/reel/${v.id}/`, embed: { type: 'instagram', id: v.id }, thumb: null, source: 'Instagram', account: '', published: null, stats: {}, short: true } };
+  }
   if (v.kind === 'x') {
     const j = await get(`https://cdn.syndication.twimg.com/tweet-result?id=${v.id}&lang=en&token=${xToken(v.id)}`, { json: true });
     return tweetToItem(j, `https://x.com/${j.user?.screen_name || v.user}/status/${v.id}`);
@@ -424,7 +514,7 @@ async function checkCommunityLink(url, v, state) {
     const o = await get(`https://rumble.com/api/Media/oembed.json?url=${encodeURIComponent(v.url)}`, { json: true });
     const src = iframeSrc(o.html);
     if (!src) return { reject: 'rumble video not embeddable' };
-    return { item: { id: 'rb:' + src.split('/embed/')[1]?.replace(/\W/g, ''), platform: 'rumble', title: o.title, url: v.url, embed: { type: 'iframe', src }, thumb: o.thumbnail_url || null, source: o.author_name || 'Rumble', account: (o.author_name || '').toLowerCase(), published: null, stats: {} } };
+    return { item: { id: 'rb:' + src.split('/embed/')[1]?.replace(/\W/g, ''), platform: 'rumble', title: o.title, url: v.url, embed: { type: 'iframe', src }, thumb: o.thumbnail_url || null, source: o.author_name || 'Rumble', account: (o.author_name || '').toLowerCase(), published: null, stats: {}, ...(o.duration ? { dur: Math.round(o.duration) } : {}) } };
   }
   if (v.kind === 'brighteon') {
     const og = readOg(await get(`https://www.brighteon.com/${v.id}`));
@@ -475,8 +565,8 @@ async function fetchCommunity(cfg, mod, state, report) {
     let res = state.community[vkey];
     const stale = !res || (res.reject && NOW - res.checkedAt > 6 * HOUR) || (res.item && NOW - res.checkedAt > 3 * DAY);
     if (stale) {
-      try { res = { ...(await checkCommunityLink(s.url, v, state)), checkedAt: NOW }; }
-      catch (e) { res = { reject: 'could not check: ' + e.message, checkedAt: NOW }; }
+      try { res = { ...(await checkCommunityLink(s.url, v, state, s.note)), checkedAt: NOW }; }
+      catch (e) { res = { reject: v.kind === 'reddit' ? 'Reddit blocks automatic checks; share the original video link instead' : 'could not check: ' + e.message, checkedAt: NOW }; }
       state.community[vkey] = res;
     }
     if (res.reject) { report.push({ url: s.url, result: res.reject }); return; }
@@ -554,18 +644,20 @@ export async function main() {
     channelIds: prev?.state?.channelIds || {},
     thumbs: prev?.state?.thumbs || {},
     community: prev?.state?.community || {},
+    durations: prev?.state?.durations || {},
   };
+  const redditInBrowser = settings.redditMode !== 'server';
 
   const jobs = [
     ...(cfg.youtube || []).map((s) => ({ ...s, platform: 'youtube', run: fetchYouTube })),
-    ...(cfg.reddit || []).map((s) => ({ ...s, platform: 'reddit', run: fetchReddit })),
+    ...(redditInBrowser ? [] : (cfg.reddit || []).map((s) => ({ ...s, platform: 'reddit', run: fetchReddit }))),
     ...(cfg.brighteon || []).map((s) => ({ ...s, platform: 'brighteon', run: fetchBrighteon })),
     ...(cfg.brightnews?.enabled ? [{ ...cfg.brightnews, platform: 'brighteon', run: fetchBrightNews }] : []),
   ];
 
   const sourceReport = [];
   const results = await pool(jobs, 6, async (src) => {
-    const label = src.handle || src.sub || src.label || src.url;
+    const label = src.handle || src.name || src.id || src.sub || src.label || src.url;
     try {
       const items = await src.run(src, state);
       sourceReport.push({ key: src.key, name: src.name || label, platform: src.platform, category: src.category, ok: true, count: items.length });
@@ -594,6 +686,7 @@ export async function main() {
       existing.thumb ||= it.thumb;
       existing.pick ||= it.pick;
       existing.short ||= it.short;
+      existing.dur ||= it.dur;
       if (!Object.keys(existing.stats || {}).length) existing.stats = it.stats;
       if (existing.community && it.sourceKey) existing.alsoFrom = it.source;
       if (!existing.published && it.published) existing.published = it.published;
@@ -616,6 +709,7 @@ export async function main() {
     return it.community ? t >= NOW - settings.communityKeepDays * DAY : t >= keepFrom;
   });
   for (const it of items) if (!it.published) it.published = it.firstSeen;
+  await addYouTubeLengths(items, state, settings.youtubeLengthsPerRun || 80);
   rank(items);
   items.sort((a, b) => Date.parse(b.published) - Date.parse(a.published));
   if (items.length > settings.maxItems) {
@@ -627,6 +721,8 @@ export async function main() {
   const liveBt = new Set(items.filter((i) => i.platform === 'brighteon').map((i) => i.embed.id));
   for (const k of Object.keys(state.thumbs)) if (!liveBt.has(k)) delete state.thumbs[k];
   for (const [k, v] of Object.entries(state.community)) if (NOW - v.checkedAt > 40 * DAY) delete state.community[k];
+  const liveYt = new Set(items.filter((i) => i.platform === 'youtube').map((i) => i.embed.id));
+  for (const k of Object.keys(state.durations)) if (!liveYt.has(k)) delete state.durations[k];
 
   const feed = {
     generatedAt: new Date(NOW).toISOString(),
@@ -635,6 +731,7 @@ export async function main() {
     counts: { total: items.length, sourcesOk: sourceReport.filter((s) => s.ok).length, sourcesFailed: failed.size },
     sources: sourceReport.sort((a, b) => a.platform.localeCompare(b.platform) || String(a.name).localeCompare(String(b.name))),
     communityLog: communityReport.slice(0, 100),
+    reddit: redditInBrowser ? (cfg.reddit || []).map((r) => ({ sub: r.sub, category: r.category })) : [],
     items,
     state,
   };

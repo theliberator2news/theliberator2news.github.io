@@ -1,14 +1,14 @@
 {
-  "_help": "Edit this file to change what the feed pulls in. Categories: politics, health, other. For YouTube, use the channel's @handle (from its YouTube page address) or its channel id (starts with UC). Sources that fail are listed on the site's Sources page so you can fix or remove them.",
+  "_help": "Edit this file to change what the feed pulls in. Categories: politics, health, other. For YouTube, use the channel's @handle (from its YouTube page address) or, more reliably, its channel id (starts with UC). Reddit is loaded by each visitor's browser because Reddit blocks GitHub's servers. Sources that fail are listed on the site's Sources page so you can fix or remove them.",
 
   "youtube": [
     { "handle": "@FoxNews", "category": "politics" },
     { "handle": "@CNN", "category": "politics" },
-    { "handle": "@MSNBC", "category": "politics" },
+    { "id": "UCaXkIU1QidjPwiAYu6GcHjg", "name": "MS NOW (MSNBC)", "category": "politics" },
     { "handle": "@NBCNews", "category": "politics" },
     { "handle": "@ABCNews", "category": "politics" },
     { "handle": "@CBSNews", "category": "politics" },
-    { "handle": "@newsmax", "category": "politics" },
+    { "id": "UCx6h-dWzJ5NpAlja1YsApdg", "name": "Newsmax", "category": "politics" },
     { "handle": "@CSPAN", "category": "politics" },
     { "handle": "@PBSNewsHour", "category": "politics" },
     { "handle": "@thehill", "category": "politics" },
@@ -21,7 +21,7 @@
     { "handle": "@RedactedNews", "category": "politics" },
     { "handle": "@judgingfreedom", "category": "politics" },
     { "handle": "@thejimmydoreshow", "category": "politics" },
-    { "handle": "@TheRubinReport", "category": "politics" },
+    { "id": "UCJdKr0Bgd_5saZYqLCa9mng", "name": "The Rubin Report", "category": "politics" },
     { "handle": "@PiersMorganUncensored", "category": "politics" },
     { "handle": "@PBDPodcast", "category": "politics" },
     { "handle": "@TheYoungTurks", "category": "politics" },
@@ -35,11 +35,12 @@
     { "handle": "@Campbellteaching", "category": "health" },
     { "handle": "@hubermanlab", "category": "health" },
     { "handle": "@PeterAttiaMD", "category": "health" },
-    { "handle": "@MarkHymanMD", "category": "health" },
-    { "handle": "@DrEricBergDC", "category": "health" },
+    { "id": "UC5IuDMmKWSsBFB0iKky6aEQ", "name": "Mark Hyman, MD", "category": "health" },
+    { "id": "UC3w193M5tYPJqF0Hi-7U-2g", "name": "Dr. Eric Berg", "category": "health" },
     { "handle": "@ZDoggMD", "category": "health" },
     { "handle": "@DoctorMike", "category": "health" },
     { "handle": "@MedCram", "category": "health" },
+    { "id": "UCpWhiwlOPxOmwQu5xyjtLDw", "name": "Dr. Berg Shorts", "category": "health" },
 
     { "handle": "@JREClips", "category": "other" },
     { "handle": "@lexfridman", "category": "other" },
@@ -88,6 +89,8 @@
 
   "settings": {
     "keepDays": 7,
+    "redditMode": "browser",
+    "youtubeLengthsPerRun": 80,
     "maxItems": 900,
     "communityKeepDays": 30
   }

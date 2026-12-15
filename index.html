@@ -47,7 +47,13 @@
       <button data-sort="new">Newest</button>
     </div>
     <div class="chips" id="platforms" aria-label="Platforms"></div>
-    <label class="toggle"><input type="checkbox" id="hideShorts"> Hide shorts</label>
+    <div class="seg len" id="len" role="radiogroup" aria-label="Length">
+      <button data-len="any" class="on">Any length</button>
+      <button data-len="short">Shorts</button>
+      <button data-len="u5">Under 5 min</button>
+      <button data-len="mid">5–20 min</button>
+      <button data-len="long">20 min+</button>
+    </div>
   </section>
 
   <section class="trending" id="trending" hidden>
@@ -108,7 +114,7 @@
         <h2 id="pasteTitle">Paste a video link</h2>
         <button type="button" class="icon" data-close>✕</button>
       </div>
-      <p class="hint">Works with X (Twitter), YouTube, Rumble, Brighteon, Reddit and Streamable. Video posts only.</p>
+      <p class="hint">Works with X (Twitter), YouTube, TikTok, Instagram Reels, Rumble, Brighteon, Reddit and Streamable. Video posts only.</p>
       <input id="pasteUrl" type="url" required placeholder="https://x.com/someone/status/…">
       <p id="pasteKind" class="kind mono"></p>
       <div class="row">
