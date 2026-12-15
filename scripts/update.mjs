@@ -276,6 +276,15 @@ export function parseRedditListing(json, src) {
   return (json?.data?.children || []).map((c) => redditPostToItem(c.data, src)).filter(Boolean);
 }
 
+// Free fallback: PullPush, a community-run archive of new Reddit posts (Reddit itself blocks GitHub's servers).
+// Vote counts in the archive are captured soon after posting, so they're left out.
+async function fetchRedditArchive(src) {
+  src.key = 'rd:' + src.sub.toLowerCase();
+  src.name = 'r/' + src.sub;
+  const j = await get(`https://api.pullpush.io/reddit/search/submission/?subreddit=${encodeURIComponent(src.sub)}&size=100&sort=desc&sort_type=created_utc`, { json: true, timeout: 30000, headers: { 'user-agent': REDDIT_UA } });
+  return (j.data || []).map((d) => redditPostToItem(d, src)).filter(Boolean).map((it) => ({ ...it, stats: {}, archived: true }));
+}
+
 async function fetchReddit(src) {
   src.key = 'rd:' + src.sub.toLowerCase();
   src.name = 'r/' + src.sub;
@@ -646,11 +655,13 @@ export async function main() {
     community: prev?.state?.community || {},
     durations: prev?.state?.durations || {},
   };
-  const redditInBrowser = settings.redditMode !== 'server';
+  const redditMode = settings.redditMode || 'archive';
+  const redditInBrowser = redditMode === 'browser';
+  const redditRun = redditMode === 'server' ? fetchReddit : fetchRedditArchive;
 
   const jobs = [
     ...(cfg.youtube || []).map((s) => ({ ...s, platform: 'youtube', run: fetchYouTube })),
-    ...(redditInBrowser ? [] : (cfg.reddit || []).map((s) => ({ ...s, platform: 'reddit', run: fetchReddit }))),
+    ...(redditInBrowser ? [] : (cfg.reddit || []).map((s) => ({ ...s, platform: 'reddit', run: redditRun }))),
     ...(cfg.brighteon || []).map((s) => ({ ...s, platform: 'brighteon', run: fetchBrighteon })),
     ...(cfg.brightnews?.enabled ? [{ ...cfg.brightnews, platform: 'brighteon', run: fetchBrightNews }] : []),
   ];
@@ -731,6 +742,8 @@ export async function main() {
     counts: { total: items.length, sourcesOk: sourceReport.filter((s) => s.ok).length, sourcesFailed: failed.size },
     sources: sourceReport.sort((a, b) => a.platform.localeCompare(b.platform) || String(a.name).localeCompare(String(b.name))),
     communityLog: communityReport.slice(0, 100),
+    explore: cfg.explore || [],
+    subreddits: (cfg.reddit || []).map((r) => ({ sub: r.sub, category: r.category })),
     reddit: redditInBrowser ? (cfg.reddit || []).map((r) => ({ sub: r.sub, category: r.category })) : [],
     items,
     state,

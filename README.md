@@ -15,6 +15,7 @@ Everything here is free: GitHub hosts the site and runs the updater every 30 min
 - **Paste a link** from X, YouTube, TikTok, Instagram Reels, Rumble, Brighteon, Reddit or Streamable to save it
 - **Share publicly** (optional, see step 6): pasted links are checked for a video and for explicit content, then appear for everyone under "Shared by viewers"
 - Hide any source they don't want to see
+- Use the **Explore** tab to open the latest videos for hashtags and topics on TikTok, YouTube Shorts, Instagram Reels, X, Reddit, Rumble and Brighteon. It covers politics, health, conspiracy and cover-ups, awakening and consciousness, viral clips, whatever is trending in the feed right now, and any topic typed into its search box.
 
 ---
 
@@ -119,7 +120,10 @@ The free allowance covers this site many times over.
 
 ### About Reddit
 
-Reddit blocks GitHub's servers and stopped giving out free API keys in November 2025. So Reddit videos are loaded by each visitor's own browser when they open the site. The Sources tab shows them as "loaded in your browser". Reddit lets each visitor make about 10 requests a minute, and the site uses 3 per visit and reuses them for 10 minutes. Some ad blockers and privacy extensions block this, in which case that visitor just won't see Reddit videos.
+Reddit has closed free access to its data: it blocks GitHub's servers, blocks browsers from reading it directly, and stopped giving out free API keys in November 2025. The updater instead reads new Reddit posts from **PullPush**, a free community-run archive of Reddit. Two limits come with it:
+
+- Vote counts in the archive are captured right after posting, so the site leaves them out, and Reddit videos rank by freshness only.
+- PullPush is run by volunteers and can be down or behind. When it is, the Sources tab shows Reddit as not working, and the **Explore** tab still links straight to each subreddit.
 
 ---
 
@@ -133,6 +137,7 @@ Edit `sources.json` on GitHub with the ✏️ pencil:
 - **Brighteon**: add any Brighteon browse, category or channel page with `{ "url": "...", "category": "politics", "label": "Name" }`.
 - **Category** must be `politics`, `health` or `other`.
 - To change the site name and tagline, edit the `site` section.
+- **Explore hashtags**: edit the `explore` section. Each group has a name and a list of tags, written without the `#`. Add, remove or rename freely.
 
 The site republishes automatically after each change. The **Sources** tab shows which sources are working, so you can fix or remove broken ones.
 

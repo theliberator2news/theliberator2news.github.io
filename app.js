@@ -325,13 +325,16 @@
     $$('#len button').forEach((b) => b.classList.toggle('on', b.dataset.len === prefs.len));
     $('#grid').classList.toggle('shorts', prefs.len === 'short' && view !== 'saved');
     $('#savedCount').textContent = S.saved.length;
-    $('#controls').hidden = view === 'saved' || view === 'sources';
+    const page = view === 'sources' || view === 'explore';
+    $('#controls').hidden = view === 'saved' || page;
     $('#savedTools').hidden = view !== 'saved';
     $('#sourcesView').hidden = view !== 'sources';
-    $('#grid').hidden = view === 'sources';
+    $('#exploreView').hidden = view !== 'explore';
+    $('#grid').hidden = page;
     $('#empty').hidden = true;
 
     if (view === 'sources') { $('#trending').hidden = true; renderSources(); return; }
+    if (view === 'explore') { $('#trending').hidden = true; renderExplore(); return; }
 
     S.list = currentList();
     const heats = S.items.map((i) => i.heat).filter((h) => h > 0).sort((a, b) => b - a);
@@ -385,6 +388,43 @@
       <p class="src-intro">Everything below is checked automatically every 30 minutes. “Hide” only affects your own browser. The site owner adds or removes sources by editing <span class="mono">sources.json</span>.</p>
       <table class="src-table"><thead><tr><th>Platform</th><th>Source</th><th>Section</th><th>Last check</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="5">No sources yet.</td></tr>'}</tbody></table>
       ${log ? `<h3 style="margin-top:32px">Recently shared links</h3><table class="src-table"><tbody>${log}</tbody></table>` : ''}`;
+  }
+
+  // ---------- explore: hashtag & topic links out to other platforms ----------
+  const enc = encodeURIComponent;
+  const OUT = [
+    { label: 'TikTok', color: 'var(--tt)', tag: (t) => `https://www.tiktok.com/tag/${enc(t)}`, q: (q) => `https://www.tiktok.com/search/video?q=${enc(q)}` },
+    { label: 'Shorts', color: 'var(--yt)', tag: (t) => `https://www.youtube.com/hashtag/${enc(t)}/shorts`, q: (q) => `https://www.youtube.com/results?search_query=${enc(q + ' #shorts')}` },
+    { label: 'Reels', color: 'var(--ig)', tag: (t) => `https://www.instagram.com/explore/tags/${enc(t)}/`, q: (q) => `https://www.instagram.com/explore/search/keyword/?q=${enc(q)}` },
+    { label: 'X', color: 'var(--x)', tag: (t) => `https://x.com/search?q=${enc('#' + t + ' filter:videos')}&f=live`, q: (q) => `https://x.com/search?q=${enc(q + ' filter:videos')}&f=live` },
+    { label: 'Reddit', color: 'var(--rd)', tag: (t) => `https://www.reddit.com/search/?q=${enc(t)}&type=media&t=week`, q: (q) => `https://www.reddit.com/search/?q=${enc(q)}&type=media&t=week` },
+    { label: 'Rumble', color: 'var(--rb)', tag: (t) => `https://rumble.com/search/video?q=${enc(t)}`, q: (q) => `https://rumble.com/search/video?q=${enc(q)}` },
+    { label: 'Brighteon', color: 'var(--bt)', tag: (t) => `https://www.brighteon.com/search?query=${enc(t)}`, q: (q) => `https://www.brighteon.com/search?query=${enc(q)}` },
+  ];
+  const outLinks = (make, value) => OUT.map((o) => `<a class="out" style="--pc:${o.color}" href="${esc(o[make](value))}" target="_blank" rel="noopener">${o.label}</a>`).join('');
+  const tagRow = (t) => `<div class="xrow"><span class="xtag">#${esc(t)}</span><span class="xlinks">${outLinks('tag', t)}</span></div>`;
+
+  function renderExplore() {
+    const f = S.feed || {};
+    const trend = trendingWords(S.items.filter((i) => !S.muted.has(i.sourceKey))).slice(0, 10);
+    const groups = (f.explore || []).map((g) => `<section class="xcard"><h3>${esc(g.group)}</h3>${(g.tags || []).map(tagRow).join('')}</section>`).join('');
+    const subs = f.subreddits || [];
+    $('#exploreView').innerHTML = `
+      <div class="xhead">
+        <h2>Explore beyond the feed</h2>
+        <p>TikTok, Instagram Reels and YouTube Shorts can't be pulled in automatically for free, so these open the latest videos for each hashtag on the platform itself. Instagram usually asks you to log in. Found a good one? Copy its link and use <b>+ Paste a link</b> to save or share it here.</p>
+        <form class="xsearch" id="xsearch"><input id="xq" type="search" placeholder="Search any topic on every platform, e.g. Epstein files, seed oils, Bashar" autocomplete="off"><button class="btn primary">Show links</button></form>
+        <div id="xqLinks" class="xlinks big"></div>
+      </div>
+      ${trend.length ? `<section class="xcard hot"><h3>Trending in the feed right now</h3><p class="xnote">Names and topics several channels covered in the last 24 hours.</p>${trend.map((w) => `<div class="xrow"><span class="xtag">${esc(w.word)}</span><span class="xlinks">${outLinks('q', w.word)}</span></div>`).join('')}</section>` : ''}
+      <div class="xgrid">${groups}
+        ${subs.length ? `<section class="xcard"><h3>Reddit communities</h3><p class="xnote">Open each subreddit's hottest posts on Reddit.</p>${subs.map((r) => `<div class="xrow"><span class="xtag">r/${esc(r.sub)}</span><span class="xlinks"><a class="out" style="--pc:var(--rd)" href="https://www.reddit.com/r/${enc(r.sub)}/hot/" target="_blank" rel="noopener">Hot</a><a class="out" style="--pc:var(--rd)" href="https://www.reddit.com/r/${enc(r.sub)}/top/?t=day" target="_blank" rel="noopener">Top today</a></span></div>`).join('')}</section>` : ''}
+      </div>`;
+    $('#xsearch').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const q = $('#xq').value.trim();
+      $('#xqLinks').innerHTML = q ? `<span class="xtag">“${esc(q)}” on:</span>${outLinks('q', q)}` : '';
+    });
   }
 
   // ---------- saving ----------

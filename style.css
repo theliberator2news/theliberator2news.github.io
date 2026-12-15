@@ -284,3 +284,31 @@ textarea:focus, .sheet input:focus, .sheet select:focus { border-color: #4a505a;
 }
 .seg.len { overflow-x: auto; max-width: 100%; scrollbar-width: none; }
 .seg.len button { white-space: nowrap; }
+
+/* explore */
+.explore { display: grid; gap: 20px; }
+.xhead h2 { margin: 0 0 6px; font-size: clamp(26px, 3vw, 38px); font-variation-settings: "wdth" 70; text-transform: uppercase; }
+.xhead p { margin: 0 0 14px; color: var(--muted); max-width: 80ch; }
+.xsearch { display: flex; gap: 8px; max-width: 720px; }
+.xsearch input { flex: 1; height: 42px; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 0 16px; outline: none; }
+.xsearch input:focus { border-color: #4a505a; }
+.xlinks { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.xlinks.big { margin-top: 12px; gap: 8px; }
+.xlinks.big .out { font-size: 13px; padding: 6px 12px; }
+.xgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 1fr)); gap: 18px; }
+.xcard { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+.xcard.hot { border-color: color-mix(in srgb, var(--amber) 45%, var(--line)); }
+.xcard h3 { margin: 0 0 8px; font-variation-settings: "wdth" 75; text-transform: uppercase; letter-spacing: 0.03em; }
+.xcard.hot h3 { color: var(--amber); }
+.xnote { margin: -4px 0 8px; color: var(--muted); font-size: 13px; }
+.xrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.xtag { font-weight: 700; font-variation-settings: "wdth" 85; }
+.out {
+  display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; text-decoration: none;
+  border: 1px solid var(--line); font: 600 11px var(--mono); color: #d9d7d0; background: var(--panel-2);
+}
+.out::before { content: ""; width: 6px; height: 6px; border-radius: 2px; background: var(--pc); }
+.out:hover { border-color: var(--pc); color: #fff; }
+.explore > *, .xgrid > * { min-width: 0; }
+.xsearch input { min-width: 0; }
+@media (max-width: 760px) { .xsearch { flex-direction: column; } .xsearch .btn { width: 100%; } }

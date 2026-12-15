@@ -1,5 +1,5 @@
 {
-  "_help": "Edit this file to change what the feed pulls in. Categories: politics, health, other. For YouTube, use the channel's @handle (from its YouTube page address) or, more reliably, its channel id (starts with UC). Reddit is loaded by each visitor's browser because Reddit blocks GitHub's servers. Sources that fail are listed on the site's Sources page so you can fix or remove them.",
+  "_help": "Edit this file to change what the feed pulls in. Categories: politics, health, other. For YouTube, use the channel's @handle (from its YouTube page address) or, more reliably, its channel id (starts with UC). Reddit comes from PullPush, a free archive, because Reddit blocks GitHub's servers. Sources that fail are listed on the site's Sources page so you can fix or remove them.",
 
   "youtube": [
     { "handle": "@FoxNews", "category": "politics" },
@@ -68,11 +68,19 @@
 
   "brighteon": [
     { "url": "https://www.brighteon.com/browse/popular-videos", "category": "auto", "label": "Brighteon Trending" },
-    { "url": "https://www.brighteon.com/categories/87960295-2ca4-414d-a836-e150d6e3dc1e/all", "category": "politics", "label": "Brighteon Politics" },
-    { "url": "https://www.brighteon.com/categories/4ad59df9-25ce-424d-8ac4-4f92d58322b9/all", "category": "health", "label": "Brighteon Health" }
+    { "url": "https://www.brighteon.com/browse/new-videos", "category": "auto", "label": "Brighteon New" },
+    { "url": "https://www.brighteon.com/browse/editor-picks", "category": "auto", "label": "Brighteon Editor's Picks" }
   ],
 
   "brightnews": { "enabled": true, "url": "https://brightnews.ai/" },
+
+  "explore": [
+    { "group": "Politics & power", "tags": ["politics", "breakingnews", "congress", "trump", "election2028", "freespeech", "censorship", "protest", "immigration", "geopolitics", "epsteinfiles", "deepstate"] },
+    { "group": "Health & medicine", "tags": ["maha", "rfkjr", "bigpharma", "vaccineinjury", "naturalhealth", "holistichealth", "seedoils", "guthealth", "fasting", "carnivore", "foodfreedom", "medicalfreedom"] },
+    { "group": "Conspiracy & cover-ups", "tags": ["conspiracy", "conspiracytheory", "coverup", "ufo", "uap", "disclosure", "jfkfiles", "mkultra", "chemtrails", "geoengineering", "911truth", "illuminati", "moonlanding", "hiddenhistory"] },
+    { "group": "Awakening & consciousness", "tags": ["awakening", "spiritualawakening", "consciousness", "thirdeye", "pinealgland", "meditation", "manifestation", "lawofattraction", "starseed", "ascension", "neardeathexperience", "astralprojection", "simulationtheory", "ancientcivilizations", "spirituality"] },
+    { "group": "Viral & reaction bait", "tags": ["publicfreakout", "caughtoncamera", "debate", "hottake", "unpopularopinion", "storytime", "karen", "streetinterview"] }
+  ],
 
   "site": {
     "name": "The Liberator",
@@ -89,7 +97,7 @@
 
   "settings": {
     "keepDays": 7,
-    "redditMode": "browser",
+    "redditMode": "archive",
     "youtubeLengthsPerRun": 80,
     "maxItems": 900,
     "communityKeepDays": 30
