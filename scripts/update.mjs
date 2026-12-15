@@ -71,12 +71,15 @@ async function pool(items, size, fn) {
 
 const HEALTH_WORDS = /\b(health|vaccin\w*|covid|cancer|diet|doctor|medic\w*|pharma\w*|disease|nutrition|fda|cdc|virus|heart|brain|sleep|fasting|supplement\w*|drug|hospital|autism|obesity|diabetes|food|maha|rfk)\b/i;
 const AWAKE_WORDS = /\b(conscious\w*|spiritual\w*|awaken\w*|soul|meditat\w*|ufos?|uaps?|aliens?|ancient|pyramids?|atlantis|frequency|manifest\w*|third eye|starseed|ascension|near.death|afterlife|psychic|occult|prophec\w*|disclosure)\b/i;
-export const guessCategory = (title = '') => (AWAKE_WORDS.test(title) ? 'awakening' : HEALTH_WORDS.test(title) ? 'health' : 'politics');
+const CONSP_WORDS = /\b(conspirac\w*|cover.?ups?|deep state|false flag|globalists?|illuminati|chemtrails?|geoengineering|mk.?ultra|new world order|nwo|great reset|agenda 2030|depopulation|bilderberg|psyops?)\b/i;
+const LIBERTY_WORDS = /\b(libertarian\w*|anarch\w*|voluntar\w*|statism|statist|tyrann\w*|philosoph\w*|psycholog\w*|stoic\w*|rothbard|mises|ron paul|natural law|sovereign\w*|agoris\w*|taxation)\b/i;
+export const guessCategory = (title = '') => (AWAKE_WORDS.test(title) || CONSP_WORDS.test(title) ? 'awakening' : LIBERTY_WORDS.test(title) ? 'liberty' : HEALTH_WORDS.test(title) ? 'health' : 'politics');
 const normCategory = (c, title) => {
   c = String(c || '').toLowerCase();
   if (c.startsWith('pol') || c.includes('news')) return 'politics';
   if (c.startsWith('heal')) return 'health';
-  if (/awak|spirit|conscious|myster/.test(c)) return 'awakening';
+  if (/awak|spirit|conscious|myster|conspir/.test(c)) return 'awakening';
+  if (/libert|philos|psych|freedom|anarch|volunt/.test(c)) return 'liberty';
   if (c.startsWith('oth')) return 'other';
   return guessCategory(title);
 };
@@ -283,7 +286,7 @@ export function parseRedditListing(json, src) {
 async function fetchRedditArchive(src) {
   src.key = 'rd:' + src.sub.toLowerCase();
   src.name = 'r/' + src.sub;
-  const j = await get(`https://api.pullpush.io/reddit/search/submission/?subreddit=${encodeURIComponent(src.sub)}&size=100&sort=desc&sort_type=created_utc`, { json: true, timeout: 30000, headers: { 'user-agent': REDDIT_UA } });
+  const j = await get(`https://api.pullpush.io/reddit/search/submission/?subreddit=${encodeURIComponent(src.sub)}&size=100&sort=desc&sort_type=created_utc`, { json: true, timeout: 45000, headers: { 'user-agent': REDDIT_UA } });
   return (j.data || []).map((d) => redditPostToItem(d, src)).filter(Boolean).map((it) => ({ ...it, stats: {}, archived: true }));
 }
 
@@ -663,16 +666,29 @@ export async function main() {
 
   const jobs = [
     ...(cfg.youtube || []).map((s) => ({ ...s, platform: 'youtube', run: fetchYouTube })),
-    ...(redditInBrowser ? [] : (cfg.reddit || []).map((s) => ({ ...s, platform: 'reddit', run: redditRun }))),
     ...(cfg.brighteon || []).map((s) => ({ ...s, platform: 'brighteon', run: fetchBrighteon })),
     ...(cfg.brightnews?.enabled ? [{ ...cfg.brightnews, platform: 'brighteon', run: fetchBrightNews }] : []),
   ];
 
+  // Reddit (archive): PullPush rate-limits hard, so check a few subreddits per run, one at a time,
+  // and keep the earlier videos for the rest. Every subreddit gets checked every couple of hours.
+  const allSubs = redditInBrowser ? [] : (cfg.reddit || []);
+  const perRun = redditMode === 'archive' ? Math.max(1, settings.redditPerRun || 4) : allSubs.length;
+  const slot = Math.floor(NOW / (30 * 60e3));
+  const pickIdx = new Set(Array.from({ length: Math.min(perRun, allSubs.length) }, (_, k) => (slot * perRun + k) % allSubs.length));
+  const redditJobs = allSubs.filter((_, i) => pickIdx.has(i)).map((s) => ({ ...s, platform: 'reddit', run: redditRun }));
+  const redditSkipped = allSubs.filter((_, i) => !pickIdx.has(i));
+  const prevSources = new Map((prev?.sources || []).map((s) => [s.key, s]));
+
   const sourceReport = [];
-  const results = await pool(jobs, 6, async (src) => {
+  const runOne = async (src, tries = 1) => {
     const label = src.handle || src.name || src.id || src.sub || src.label || src.url;
     try {
-      const items = await src.run(src, state);
+      let items;
+      for (let t = 0; ; t++) {
+        try { items = await src.run(src, state); break; }
+        catch (e) { if (t + 1 >= tries) throw e; await new Promise((r) => setTimeout(r, 8000)); }
+      }
       sourceReport.push({ key: src.key, name: src.name || label, platform: src.platform, category: src.category, ok: true, count: items.length });
       console.log(`ok   ${String(items.length).padStart(3)}  ${src.platform}  ${label}`);
       return items;
@@ -681,7 +697,17 @@ export async function main() {
       console.log(`FAIL      ${src.platform}  ${label}: ${e.message}`);
       return [];
     }
-  });
+  };
+  const results = await pool(jobs, 6, (src) => runOne(src));
+  for (const src of redditJobs) { // one at a time, with a pause between
+    results.push(await runOne(src, 2));
+    await new Promise((r) => setTimeout(r, 4000));
+  }
+  for (const r of redditSkipped) {
+    const key = 'rd:' + r.sub.toLowerCase();
+    const before = prevSources.get(key);
+    sourceReport.push({ ...(before || { key, name: 'r/' + r.sub, platform: 'reddit', category: r.category, ok: true, count: 0 }), category: r.category, waiting: true });
+  }
 
   const communityReport = [];
   let community = [];
@@ -709,7 +735,7 @@ export async function main() {
     it.firstSeen = before?.firstSeen || new Date(NOW).toISOString();
     byId.set(it.id, it);
   }
-  const failed = new Set(sourceReport.filter((s) => !s.ok).map((s) => s.key));
+  const failed = new Set(sourceReport.filter((s) => !s.ok || s.waiting).map((s) => s.key));
   for (const old of prev?.items || []) {
     if (!byId.has(old.id) && failed.has(old.sourceKey)) byId.set(old.id, old);
   }
@@ -741,11 +767,11 @@ export async function main() {
     generatedAt: new Date(NOW).toISOString(),
     site: cfg.site || {},
     community: { formUrl: cfg.community?.formUrl || '', formLinkField: cfg.community?.formLinkField || '', formCategoryField: cfg.community?.formCategoryField || '' },
-    counts: { total: items.length, sourcesOk: sourceReport.filter((s) => s.ok).length, sourcesFailed: failed.size },
+    counts: { total: items.length, sourcesOk: sourceReport.filter((s) => s.ok).length, sourcesFailed: sourceReport.filter((s) => !s.ok).length },
     sources: sourceReport.sort((a, b) => a.platform.localeCompare(b.platform) || String(a.name).localeCompare(String(b.name))),
     communityLog: communityReport.slice(0, 100),
     explore: cfg.explore || [],
-    subreddits: (cfg.reddit || []).map((r) => ({ sub: r.sub, category: r.category })),
+    subreddits: [...new Map([...(cfg.reddit || []), ...(cfg.exploreSubreddits || [])].map((r) => [r.sub.toLowerCase(), { sub: r.sub }])).values()],
     reddit: redditInBrowser ? (cfg.reddit || []).map((r) => ({ sub: r.sub, category: r.category })) : [],
     items,
     state,

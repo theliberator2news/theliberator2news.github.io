@@ -1,6 +1,5 @@
 {
-  "_help": "Edit this file to change what the feed pulls in. Categories: politics, health, awakening, other. For YouTube, use the channel's @handle (from its YouTube page address) or, more reliably, its channel id (starts with UC). Reddit comes from PullPush, a free archive, because Reddit blocks GitHub's servers. Sources that fail are listed on the site's Sources page so you can fix or remove them.",
-
+  "_help": "Edit this file to change what the feed pulls in. Categories: politics, health, liberty, awakening, other. For YouTube, use the channel's @handle (from its YouTube page address) or, more reliably, its channel id (starts with UC). Reddit comes from PullPush, a free archive, because Reddit blocks GitHub's servers. Sources that fail are listed on the site's Sources page so you can fix or remove them.",
   "youtube": [
     { "handle": "@FoxNews", "category": "politics" },
     { "handle": "@CNN", "category": "politics" },
@@ -31,7 +30,6 @@
     { "handle": "@HasanAbi", "category": "politics" },
     { "handle": "@TheDuran", "category": "politics" },
     { "handle": "@RussellBrand", "category": "politics" },
-
     { "handle": "@Campbellteaching", "category": "health" },
     { "handle": "@hubermanlab", "category": "health" },
     { "handle": "@PeterAttiaMD", "category": "health" },
@@ -41,7 +39,19 @@
     { "handle": "@DoctorMike", "category": "health" },
     { "handle": "@MedCram", "category": "health" },
     { "id": "UCpWhiwlOPxOmwQu5xyjtLDw", "name": "Dr. Berg Shorts", "category": "health" },
-
+    { "id": "UCFeK8ZdHbCqAq3gekWs8aEQ", "name": "Larken Rose", "category": "liberty" },
+    { "id": "UC5tj5QCpJKIl-KIa4Gib5Xw", "name": "Michael Malice", "category": "liberty" },
+    { "id": "UCEfe80CP2cs1eLRNQazffZw", "name": "Dave Smith", "category": "liberty" },
+    { "handle": "@misesmedia", "category": "liberty" },
+    { "handle": "@scotthortonshow", "category": "liberty" },
+    { "handle": "@academyofideas", "category": "liberty" },
+    { "handle": "@JordanBPeterson", "category": "liberty" },
+    { "id": "UCybBViio_TH_uiFFDJuz5tg", "name": "Einzelgänger", "category": "liberty" },
+    { "id": "UClHVl2N3jPEbkNJVx-ItQIQ", "name": "HealthyGamerGG (Dr. K)", "category": "liberty" },
+    { "id": "UCIFk2uvCNcEmZ77g0ESKLcQ", "name": "The Why Files", "category": "awakening" },
+    { "id": "UCsIlJ9eYylZQcyfMOPNUz9w", "name": "Bright Insight", "category": "awakening" },
+    { "handle": "@MarkDice", "category": "politics" },
+    { "id": "UClUK0aAwR4o8ZpXzgQhIxkw", "name": "Tim Dillon", "category": "politics" },
     { "id": "UCk_foUwmaHeFhmAZMnEHQsw", "name": "Graham Hancock", "category": "awakening" },
     { "id": "UC2Stn8atEra7SMdPWyQoSLA", "name": "UnchartedX", "category": "awakening" },
     { "id": "UCFVqzO9_qHVckKqNC95o9tw", "name": "Gaia", "category": "awakening" },
@@ -51,7 +61,6 @@
     { "handle": "@TheoriesofEverything", "category": "awakening" },
     { "handle": "@JesseMichels", "category": "awakening" },
     { "handle": "@ShawnRyanShow", "category": "awakening" },
-
     { "handle": "@JREClips", "category": "other" },
     { "handle": "@lexfridman", "category": "other" },
     { "handle": "@allin", "category": "other" },
@@ -59,44 +68,63 @@
     { "handle": "@60minutes", "category": "other" },
     { "handle": "@VICENews", "category": "other" }
   ],
-
   "reddit": [
     { "sub": "PoliticalVideo", "category": "politics" },
     { "sub": "PublicFreakout", "category": "politics" },
     { "sub": "ActualPublicFreakouts", "category": "politics" },
     { "sub": "Conservative", "category": "politics" },
-    { "sub": "politics", "category": "politics" },
     { "sub": "conspiracy", "category": "politics" },
     { "sub": "worldnews", "category": "politics" },
-    { "sub": "LeopardsAteMyFace", "category": "politics" },
-    { "sub": "Health", "category": "health" },
-    { "sub": "nutrition", "category": "health" },
+    { "sub": "conspiracy_commons", "category": "awakening" },
+    { "sub": "UFOs", "category": "awakening" },
+    { "sub": "HighStrangeness", "category": "awakening" },
     { "sub": "videos", "category": "other" },
     { "sub": "interestingasfuck", "category": "other" },
     { "sub": "TikTokCringe", "category": "other" }
   ],
-
   "brighteon": [
     { "url": "https://www.brighteon.com/browse/popular-videos", "category": "auto", "label": "Brighteon Trending" },
     { "url": "https://www.brighteon.com/browse/new-videos", "category": "auto", "label": "Brighteon New" },
     { "url": "https://www.brighteon.com/browse/editor-picks", "category": "auto", "label": "Brighteon Editor's Picks" }
   ],
-
-  "brightnews": { "enabled": true, "url": "https://brightnews.ai/" },
-
+  "brightnews": {
+    "enabled": true,
+    "url": "https://brightnews.ai/"
+  },
   "explore": [
-    { "group": "Politics & power", "tags": ["politics", "breakingnews", "congress", "trump", "election2028", "freespeech", "censorship", "protest", "immigration", "geopolitics", "epsteinfiles", "deepstate"] },
-    { "group": "Health & medicine", "tags": ["maha", "rfkjr", "bigpharma", "vaccineinjury", "naturalhealth", "holistichealth", "seedoils", "guthealth", "fasting", "carnivore", "foodfreedom", "medicalfreedom"] },
-    { "group": "Conspiracy & cover-ups", "tags": ["conspiracy", "conspiracytheory", "coverup", "ufo", "uap", "disclosure", "jfkfiles", "mkultra", "chemtrails", "geoengineering", "911truth", "illuminati", "moonlanding", "hiddenhistory"] },
-    { "group": "Awakening & consciousness", "tags": ["awakening", "spiritualawakening", "consciousness", "thirdeye", "pinealgland", "meditation", "manifestation", "lawofattraction", "starseed", "ascension", "neardeathexperience", "astralprojection", "simulationtheory", "ancientcivilizations", "spirituality"] },
-    { "group": "Viral & reaction bait", "tags": ["publicfreakout", "caughtoncamera", "debate", "hottake", "unpopularopinion", "storytime", "karen", "streetinterview"] }
+    {
+      "group": "Politics & power",
+      "tags": ["politics", "breakingnews", "congress", "trump", "election2028", "freespeech", "censorship", "protest", "immigration", "geopolitics", "epsteinfiles", "deepstate"]
+    },
+    {
+      "group": "Health & medicine",
+      "tags": ["maha", "rfkjr", "bigpharma", "vaccineinjury", "naturalhealth", "holistichealth", "seedoils", "guthealth", "fasting", "carnivore", "foodfreedom", "medicalfreedom"]
+    },
+    {
+      "group": "Conspiracy & cover-ups",
+      "tags": ["conspiracy", "conspiracytheory", "coverup", "ufo", "uap", "disclosure", "jfkfiles", "mkultra", "chemtrails", "geoengineering", "911truth", "illuminati", "moonlanding", "hiddenhistory", "greatreset", "agenda2030", "wef", "bilderberg", "cbdc", "falseflag", "whistleblower", "operationmockingbird", "fluoride", "depopulation", "bohemiangrove", "epstein"]
+    },
+    {
+      "group": "Liberty, anarchy & the state",
+      "tags": ["liberty", "libertarian", "voluntaryism", "anarchism", "anarchocapitalism", "agorism", "statism", "taxationistheft", "endthefed", "naturallaw", "sovereignty", "selfownership", "austrianeconomics", "ronpaul", "civildisobedience", "antiwar"]
+    },
+    {
+      "group": "Philosophy & psychology",
+      "tags": ["philosophy", "stoicism", "nietzsche", "carljung", "shadowwork", "psychology", "darkpsychology", "propaganda", "masspsychosis", "criticalthinking", "cognitivedissonance", "existentialism", "plato", "freewill"]
+    },
+    {
+      "group": "Awakening & consciousness",
+      "tags": ["awakening", "spiritualawakening", "consciousness", "thirdeye", "pinealgland", "meditation", "manifestation", "lawofattraction", "starseed", "ascension", "neardeathexperience", "astralprojection", "simulationtheory", "ancientcivilizations", "spirituality"]
+    },
+    {
+      "group": "Viral & reaction bait",
+      "tags": ["publicfreakout", "caughtoncamera", "debate", "hottake", "unpopularopinion", "storytime", "karen", "streetinterview"]
+    }
   ],
-
   "site": {
     "name": "The Liberator",
     "tagline": "Video wire for politics, health and whatever people are fighting about today"
   },
-
   "community": {
     "_help": "Optional public sharing. See README step 5. Leave blank to turn it off.",
     "formUrl": "",
@@ -104,12 +132,28 @@
     "formCategoryField": "",
     "sheetCsvUrl": ""
   },
-
   "settings": {
     "keepDays": 7,
     "redditMode": "archive",
+    "redditPerRun": 4,
     "youtubeLengthsPerRun": 80,
     "maxItems": 900,
     "communityKeepDays": 30
-  }
+  },
+  "exploreSubreddits": [
+    { "sub": "Libertarian" },
+    { "sub": "Anarcho_Capitalism" },
+    { "sub": "GoldandBlack" },
+    { "sub": "Agorism" },
+    { "sub": "Anarchism" },
+    { "sub": "philosophy" },
+    { "sub": "Stoicism" },
+    { "sub": "psychology" },
+    { "sub": "conspiracy" },
+    { "sub": "conspiracy_commons" },
+    { "sub": "HighStrangeness" },
+    { "sub": "UFOs" },
+    { "sub": "AlternativeHistory" },
+    { "sub": "Psychonaut" }
+  ]
 }

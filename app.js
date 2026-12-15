@@ -232,7 +232,7 @@
     let list = v === 'saved'
       ? S.saved.slice().sort((a, b) => b.savedAt - a.savedAt).map((s) => ({ ...s.item, _note: s.note }))
       : S.items.filter((i) => !S.muted.has(i.sourceKey));
-    if (['politics', 'health', 'awakening', 'other'].includes(v)) list = list.filter((i) => i.category === v);
+    if (['politics', 'health', 'liberty', 'awakening', 'other'].includes(v)) list = list.filter((i) => i.category === v);
     if (v === 'community') list = list.filter((i) => i.community);
     if (v !== 'saved') {
       list = list.filter((i) => !prefs.off.includes(i.platform));
@@ -379,7 +379,7 @@
         <td>${esc(PLATFORMS[s.platform]?.label || s.platform)}</td>
         <td><b>${esc(s.name)}</b></td>
         <td>${esc(s.category === 'auto' ? 'mixed' : s.category || '')}</td>
-        <td>${s.ok ? `<span class="${s.count ? 'ok' : 'bad'}">● ${s.count} videos${s.browser ? ' (loaded in your browser)' : ''}</span>` : `<span class="bad">● not working: ${esc(s.error || '')}</span>`}</td>
+        <td>${s.ok ? `<span class="${s.count ? 'ok' : 'bad'}">● ${s.count} videos${s.browser ? ' (loaded in your browser)' : ''}</span>` : `<span class="bad">● not working: ${esc(s.error || '')}</span>`}${s.waiting ? ' <span class="mono" style="color:var(--muted)">· last check, next check soon</span>' : ''}</td>
         <td><button class="btn ${muted ? 'primary' : ''}" data-togglemute="${esc(s.key)}">${muted ? 'Hidden · show' : 'Hide'}</button></td>
       </tr>`;
     }).join('');
@@ -545,7 +545,7 @@
     const u = new URL(c.formUrl.replace(/\/viewform.*$/, '/viewform'));
     u.searchParams.set('usp', 'pp_url');
     u.searchParams.set(c.formLinkField, url);
-    if (c.formCategoryField && category) u.searchParams.set(c.formCategoryField, { politics: 'Politics', health: 'Health', awakening: 'Awakening', other: 'Other' }[category] || 'Other');
+    if (c.formCategoryField && category) u.searchParams.set(c.formCategoryField, { politics: 'Politics', health: 'Health', liberty: 'Liberty', awakening: 'Conspiracy', other: 'Other' }[category] || 'Other');
     return u.toString();
   }
 
