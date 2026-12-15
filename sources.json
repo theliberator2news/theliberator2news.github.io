@@ -1,5 +1,5 @@
 {
-  "_help": "Edit this file to change what the feed pulls in. Categories: politics, health, liberty, awakening, other. For YouTube, use the channel's @handle (from its YouTube page address) or, more reliably, its channel id (starts with UC). Reddit comes from PullPush, a free archive, because Reddit blocks GitHub's servers. To include a source in News-only mode, give it news: true like the news outlets below. Sources that fail are listed on the site's Sources page so you can fix or remove them.",
+  "_help": "Edit this file to change what the feed pulls in. Categories: politics, health, liberty, awakening, learning (unschooling & homeschool), selfreliance (permaculture & preparedness), other. For YouTube, use the channel's @handle (from its YouTube page address) or, more reliably, its channel id (starts with UC). Reddit comes from PullPush, a free archive, because Reddit blocks GitHub's servers. To include a source in News-only mode, give it news: true like the news outlets below. Sources that fail are listed on the site's Sources page so you can fix or remove them.",
   "youtube": [
     { "handle": "@FoxNews", "category": "politics", "news": true },
     { "handle": "@CNN", "category": "politics", "news": true },
@@ -18,6 +18,7 @@
     { "id": "UCknLrEdhRCp1aegoMqRaCZg", "name": "DW News", "category": "politics", "news": true },
     { "id": "UCCjG8NtOig0USdrT5D1FpxQ", "name": "NewsNation", "category": "politics", "news": true },
     { "id": "UCg40OxZ1GYh3u3jBntB6DLg", "name": "Forbes Breaking News", "category": "politics", "news": true },
+    { "id": "UCGy6uV7yqGWDeUWTZzT3ZEg", "name": "Rebel News", "category": "politics", "news": true },
     { "handle": "@BreakingPoints", "category": "politics" },
     { "handle": "@TimcastIRL", "category": "politics" },
     { "handle": "@benshapiro", "category": "politics" },
@@ -37,6 +38,13 @@
     { "handle": "@HasanAbi", "category": "politics" },
     { "handle": "@TheDuran", "category": "politics" },
     { "handle": "@RussellBrand", "category": "politics" },
+    { "handle": "@MarkDice", "category": "politics" },
+    { "id": "UClUK0aAwR4o8ZpXzgQhIxkw", "name": "Tim Dillon", "category": "politics" },
+    { "handle": "@VivaFrei", "category": "politics" },
+    { "handle": "@RealCandaceO", "category": "politics" },
+    { "id": "UCoJTOwZxbvq8Al8Qat2zgTA", "name": "Kim Iversen", "category": "politics" },
+    { "id": "UCO01ytfzgXYy4glnPJm4PPQ", "name": "Matt Walsh", "category": "politics" },
+    { "id": "UCldfgbzNILYZA4dmDt4Cd6A", "name": "Secular Talk", "category": "politics" },
     { "handle": "@Campbellteaching", "category": "health" },
     { "handle": "@hubermanlab", "category": "health" },
     { "handle": "@PeterAttiaMD", "category": "health" },
@@ -46,6 +54,9 @@
     { "handle": "@DoctorMike", "category": "health" },
     { "handle": "@MedCram", "category": "health" },
     { "id": "UCpWhiwlOPxOmwQu5xyjtLDw", "name": "Dr. Berg Shorts", "category": "health" },
+    { "handle": "@paulsaladinomd", "category": "health" },
+    { "handle": "@drekberg", "category": "health" },
+    { "id": "UC70SrI3VkT1MXALRtf0pcHg", "name": "Thomas DeLauer", "category": "health" },
     { "id": "UCFeK8ZdHbCqAq3gekWs8aEQ", "name": "Larken Rose", "category": "liberty" },
     { "id": "UC5tj5QCpJKIl-KIa4Gib5Xw", "name": "Michael Malice", "category": "liberty" },
     { "id": "UCEfe80CP2cs1eLRNQazffZw", "name": "Dave Smith", "category": "liberty" },
@@ -55,10 +66,10 @@
     { "handle": "@JordanBPeterson", "category": "liberty" },
     { "id": "UCybBViio_TH_uiFFDJuz5tg", "name": "Einzelgänger", "category": "liberty" },
     { "id": "UClHVl2N3jPEbkNJVx-ItQIQ", "name": "HealthyGamerGG (Dr. K)", "category": "liberty" },
+    { "handle": "@RonPaulLibertyReport", "category": "liberty" },
+    { "handle": "@FEEonline", "category": "liberty" },
     { "id": "UCIFk2uvCNcEmZ77g0ESKLcQ", "name": "The Why Files", "category": "awakening" },
     { "id": "UCsIlJ9eYylZQcyfMOPNUz9w", "name": "Bright Insight", "category": "awakening" },
-    { "handle": "@MarkDice", "category": "politics" },
-    { "id": "UClUK0aAwR4o8ZpXzgQhIxkw", "name": "Tim Dillon", "category": "politics" },
     { "id": "UCk_foUwmaHeFhmAZMnEHQsw", "name": "Graham Hancock", "category": "awakening" },
     { "id": "UC2Stn8atEra7SMdPWyQoSLA", "name": "UnchartedX", "category": "awakening" },
     { "id": "UCFVqzO9_qHVckKqNC95o9tw", "name": "Gaia", "category": "awakening" },
@@ -68,12 +79,34 @@
     { "handle": "@TheoriesofEverything", "category": "awakening" },
     { "handle": "@JesseMichels", "category": "awakening" },
     { "handle": "@ShawnRyanShow", "category": "awakening" },
+    { "handle": "@AncientArchitects", "category": "awakening" },
+    { "id": "UCAPciy143ZBXBrFpCVPnWDg", "name": "Randall Carlson", "category": "awakening" },
+    { "id": "UC24Frx1-PEOAKr_04JjznfQ", "name": "Living Joyfully with Unschooling", "category": "learning" },
+    { "handle": "@UnschoolingMom2Mom", "category": "learning" },
+    { "id": "UCmD0IG5g-Nzt503MfTgWcvQ", "name": "HSLDA (Home School Legal Defense)", "category": "learning" },
+    { "id": "UCNemB4-I94oNOAmAgQ68Usg", "name": "Brave Writer", "category": "learning" },
+    { "handle": "@SimplyCharlotteMason", "category": "learning" },
+    { "id": "UCmq6achdLfxjiLs6-YLWO_A", "name": "Homeschool Connections", "category": "learning" },
+    { "id": "UCgBwzRfT-AhKvDpaM4R-XIg", "name": "Jamerrill Stewart", "category": "learning" },
+    { "id": "UCeTb9FxZIbLSCbdn-lxqBnQ", "name": "Homeschool On", "category": "learning" },
+    { "handle": "@amillison", "category": "selfreliance" },
+    { "id": "UCL_r1ELEvAuN0peKUxI0Umw", "name": "Geoff Lawton", "category": "selfreliance" },
+    { "id": "UCB1J6siDdmhwah7q0O2WJBg", "name": "Charles Dowding", "category": "selfreliance" },
+    { "handle": "@HuwRichards", "category": "selfreliance" },
+    { "handle": "@epicgardening", "category": "selfreliance" },
+    { "handle": "@theJustinRhodesShow", "category": "selfreliance" },
+    { "id": "UCmb2QRAjdnkse21CtxAQ-cA", "name": "City Prepping", "category": "selfreliance" },
+    { "handle": "@CanadianPrepper", "category": "selfreliance" },
+    { "id": "UCIMXKin1fXXCeq2UJePJEog", "name": "My Self Reliance", "category": "selfreliance" },
+    { "id": "UChit3QKk051fCsqliwVrbuQ", "name": "Off Grid with Doug & Stacy", "category": "selfreliance" },
+    { "handle": "@60minutes", "category": "other", "news": true },
+    { "handle": "@VICENews", "category": "other", "news": true },
     { "handle": "@JREClips", "category": "other" },
     { "handle": "@lexfridman", "category": "other" },
     { "handle": "@allin", "category": "other" },
     { "handle": "@TheoVon", "category": "other" },
-    { "handle": "@60minutes", "category": "other", "news": true },
-    { "handle": "@VICENews", "category": "other", "news": true }
+    { "id": "UCzQUP1qoWDoEbmsQxvdjxgQ", "name": "Joe Rogan (PowerfulJRE)", "category": "other" },
+    { "handle": "@dannyjones", "category": "other" }
   ],
   "reddit": [
     { "sub": "PoliticalVideo", "category": "politics" },
@@ -124,6 +157,14 @@
       "tags": ["awakening", "spiritualawakening", "consciousness", "thirdeye", "pinealgland", "meditation", "manifestation", "lawofattraction", "starseed", "ascension", "neardeathexperience", "astralprojection", "simulationtheory", "ancientcivilizations", "spirituality"]
     },
     {
+      "group": "Unschooling & homeschool",
+      "tags": ["unschooling", "homeschool", "homeschooling", "homeschoolmom", "worldschooling", "selfdirectedlearning", "deschooling", "schoolchoice", "educationfreedom", "parentalrights", "charlottemason", "montessori", "gentleparenting", "johntaylorgatto"]
+    },
+    {
+      "group": "Permaculture, gardening & preparedness",
+      "tags": ["permaculture", "foodforest", "regenerativeagriculture", "homestead", "homesteading", "growyourownfood", "gardening", "seedsaving", "canning", "foodstorage", "offgrid", "selfsufficiency", "prepper", "prepping", "emergencypreparedness", "survival", "bushcraft", "survivalhacks"]
+    },
+    {
       "group": "Viral & reaction bait",
       "tags": ["publicfreakout", "caughtoncamera", "debate", "hottake", "unpopularopinion", "storytime", "karen", "streetinterview"]
     }
@@ -161,6 +202,15 @@
     { "sub": "HighStrangeness" },
     { "sub": "UFOs" },
     { "sub": "AlternativeHistory" },
-    { "sub": "Psychonaut" }
+    { "sub": "Psychonaut" },
+    { "sub": "unschooling" },
+    { "sub": "homeschool" },
+    { "sub": "Permaculture" },
+    { "sub": "homestead" },
+    { "sub": "preppers" },
+    { "sub": "survival" },
+    { "sub": "gardening" },
+    { "sub": "OffGrid" },
+    { "sub": "Bushcraft" }
   ]
 }

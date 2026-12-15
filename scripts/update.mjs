@@ -73,11 +73,15 @@ const HEALTH_WORDS = /\b(health|vaccin\w*|covid|cancer|diet|doctor|medic\w*|phar
 const AWAKE_WORDS = /\b(conscious\w*|spiritual\w*|awaken\w*|soul|meditat\w*|ufos?|uaps?|aliens?|ancient|pyramids?|atlantis|frequency|manifest\w*|third eye|starseed|ascension|near.death|afterlife|psychic|occult|prophec\w*|disclosure)\b/i;
 const CONSP_WORDS = /\b(conspirac\w*|cover.?ups?|deep state|false flag|globalists?|illuminati|chemtrails?|geoengineering|mk.?ultra|new world order|nwo|great reset|agenda 2030|depopulation|bilderberg|psyops?)\b/i;
 const LIBERTY_WORDS = /\b(libertarian\w*|anarch\w*|voluntar\w*|statism|statist|tyrann\w*|philosoph\w*|psycholog\w*|stoic\w*|rothbard|mises|ron paul|natural law|sovereign\w*|agoris\w*|taxation)\b/i;
-export const guessCategory = (title = '') => (AWAKE_WORDS.test(title) || CONSP_WORDS.test(title) ? 'awakening' : LIBERTY_WORDS.test(title) ? 'liberty' : HEALTH_WORDS.test(title) ? 'health' : 'politics');
+const LEARN_WORDS = /\b(home.?school\w*|unschool\w*|deschool\w*|world.?school\w*|school choice|self.directed learning)\b/i;
+const PREP_WORDS = /\b(prepp(er|ers|ing)|preparedness|survival\w*|permaculture|homestead\w*|off.?grid|gardening|garden|food storage|food forest|canning|seed saving|bushcraft|self.?sufficien\w*|self.?reliance|bug.?out|emp attack|grid down|stockpil\w*)\b/i;
+export const guessCategory = (title = '') => (LEARN_WORDS.test(title) ? 'learning' : PREP_WORDS.test(title) ? 'selfreliance' : AWAKE_WORDS.test(title) || CONSP_WORDS.test(title) ? 'awakening' : LIBERTY_WORDS.test(title) ? 'liberty' : HEALTH_WORDS.test(title) ? 'health' : 'politics');
 const normCategory = (c, title) => {
   c = String(c || '').toLowerCase();
   if (c.startsWith('pol') || c.includes('news')) return 'politics';
   if (c.startsWith('heal')) return 'health';
+  if (/home|unschool|school|educat|learn/.test(c)) return 'learning';
+  if (/perma|garden|prep|surviv|homestead|self.?rel|grow/.test(c)) return 'selfreliance';
   if (/awak|spirit|conscious|myster|conspir/.test(c)) return 'awakening';
   if (/libert|philos|psych|freedom|anarch|volunt/.test(c)) return 'liberty';
   if (c.startsWith('oth')) return 'other';

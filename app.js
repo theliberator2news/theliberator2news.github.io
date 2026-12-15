@@ -232,7 +232,7 @@
     let list = v === 'saved'
       ? S.saved.slice().sort((a, b) => b.savedAt - a.savedAt).map((s) => ({ ...s.item, _note: s.note }))
       : S.items.filter((i) => !S.muted.has(i.sourceKey));
-    if (['politics', 'health', 'liberty', 'awakening', 'other'].includes(v)) list = list.filter((i) => i.category === v);
+    if (['politics', 'health', 'liberty', 'awakening', 'learning', 'selfreliance', 'other'].includes(v)) list = list.filter((i) => i.category === v);
     if (v === 'community') list = list.filter((i) => i.community);
     if (v !== 'saved') {
       list = list.filter((i) => !prefs.off.includes(i.platform));
@@ -806,8 +806,9 @@
   $('#sNext').addEventListener('click', () => goNext());
 
   // ---------- random stream: a surprise video from each section in turn ----------
-  const RCATS = [['politics', 'Politics'], ['health', 'Health'], ['liberty', 'Liberty & ideas'], ['awakening', 'Conspiracy & awakening'], ['other', 'Everything else']];
+  const RCATS = [['politics', 'Politics'], ['health', 'Health'], ['liberty', 'Liberty & ideas'], ['awakening', 'Conspiracy & awakening'], ['learning', 'Homeschool & unschooling'], ['selfreliance', 'Prep & permaculture'], ['other', 'Everything else']];
   const RP = Object.assign({ cats: RCATS.map((c) => c[0]), len: 'any', card: true, news: false }, prefs.roulette || {});
+  if (!RP.known) { RP.cats = [...new Set([...RP.cats, 'learning', 'selfreliance'])]; RP.known = 2; }
   const saveRoulette = () => { prefs.roulette = { ...RP }; savePrefs(); };
   let rTurn = 0;
   const rSeen = new Set((() => { try { return JSON.parse(sessionStorage.getItem('lvf.rseen')) || []; } catch { return []; } })());
@@ -908,7 +909,7 @@
     const u = new URL(c.formUrl.replace(/\/viewform.*$/, '/viewform'));
     u.searchParams.set('usp', 'pp_url');
     u.searchParams.set(c.formLinkField, url);
-    if (c.formCategoryField && category) u.searchParams.set(c.formCategoryField, { politics: 'Politics', health: 'Health', liberty: 'Liberty', awakening: 'Conspiracy', other: 'Other' }[category] || 'Other');
+    if (c.formCategoryField && category) u.searchParams.set(c.formCategoryField, { politics: 'Politics', health: 'Health', liberty: 'Liberty', awakening: 'Conspiracy', learning: 'Homeschool', selfreliance: 'Prep', other: 'Other' }[category] || 'Other');
     return u.toString();
   }
 
