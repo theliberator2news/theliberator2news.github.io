@@ -1,0 +1,11 @@
+{
+  "_help": "Controls what community-shared links are allowed. To remove a shared video, add its link to blockedLinks. To ban an X/YouTube account from being shared, add the account name to blockedAccounts. If requireApproval is true, shared links only appear after you add them to approvedLinks.",
+  "requireApproval": false,
+  "approvedLinks": [],
+  "blockedLinks": [],
+  "blockedAccounts": [],
+  "blockedWords": [
+    "porn", "pornhub", "onlyfans", "nsfw", "xxx", "nude", "nudes", "naked",
+    "sex tape", "sextape", "hentai", "camgirl", "leaked nudes", "18+"
+  ]
+}

@@ -1,0 +1,94 @@
+{
+  "_help": "Edit this file to change what the feed pulls in. Categories: politics, health, other. For YouTube, use the channel's @handle (from its YouTube page address) or its channel id (starts with UC). Sources that fail are listed on the site's Sources page so you can fix or remove them.",
+
+  "youtube": [
+    { "handle": "@FoxNews", "category": "politics" },
+    { "handle": "@CNN", "category": "politics" },
+    { "handle": "@MSNBC", "category": "politics" },
+    { "handle": "@NBCNews", "category": "politics" },
+    { "handle": "@ABCNews", "category": "politics" },
+    { "handle": "@CBSNews", "category": "politics" },
+    { "handle": "@newsmax", "category": "politics" },
+    { "handle": "@CSPAN", "category": "politics" },
+    { "handle": "@PBSNewsHour", "category": "politics" },
+    { "handle": "@thehill", "category": "politics" },
+    { "handle": "@BreakingPoints", "category": "politics" },
+    { "handle": "@TimcastIRL", "category": "politics" },
+    { "handle": "@benshapiro", "category": "politics" },
+    { "handle": "@TuckerCarlson", "category": "politics" },
+    { "handle": "@MegynKelly", "category": "politics" },
+    { "handle": "@StevenCrowder", "category": "politics" },
+    { "handle": "@RedactedNews", "category": "politics" },
+    { "handle": "@judgingfreedom", "category": "politics" },
+    { "handle": "@thejimmydoreshow", "category": "politics" },
+    { "handle": "@TheRubinReport", "category": "politics" },
+    { "handle": "@PiersMorganUncensored", "category": "politics" },
+    { "handle": "@PBDPodcast", "category": "politics" },
+    { "handle": "@TheYoungTurks", "category": "politics" },
+    { "handle": "@thedavidpakmanshow", "category": "politics" },
+    { "handle": "@MeidasTouch", "category": "politics" },
+    { "handle": "@briantylercohen", "category": "politics" },
+    { "handle": "@HasanAbi", "category": "politics" },
+    { "handle": "@TheDuran", "category": "politics" },
+    { "handle": "@RussellBrand", "category": "politics" },
+
+    { "handle": "@Campbellteaching", "category": "health" },
+    { "handle": "@hubermanlab", "category": "health" },
+    { "handle": "@PeterAttiaMD", "category": "health" },
+    { "handle": "@MarkHymanMD", "category": "health" },
+    { "handle": "@DrEricBergDC", "category": "health" },
+    { "handle": "@ZDoggMD", "category": "health" },
+    { "handle": "@DoctorMike", "category": "health" },
+    { "handle": "@MedCram", "category": "health" },
+
+    { "handle": "@JREClips", "category": "other" },
+    { "handle": "@lexfridman", "category": "other" },
+    { "handle": "@allin", "category": "other" },
+    { "handle": "@TheoVon", "category": "other" },
+    { "handle": "@60minutes", "category": "other" },
+    { "handle": "@VICENews", "category": "other" }
+  ],
+
+  "reddit": [
+    { "sub": "PoliticalVideo", "category": "politics" },
+    { "sub": "PublicFreakout", "category": "politics" },
+    { "sub": "ActualPublicFreakouts", "category": "politics" },
+    { "sub": "Conservative", "category": "politics" },
+    { "sub": "politics", "category": "politics" },
+    { "sub": "conspiracy", "category": "politics" },
+    { "sub": "worldnews", "category": "politics" },
+    { "sub": "LeopardsAteMyFace", "category": "politics" },
+    { "sub": "Health", "category": "health" },
+    { "sub": "nutrition", "category": "health" },
+    { "sub": "videos", "category": "other" },
+    { "sub": "interestingasfuck", "category": "other" },
+    { "sub": "TikTokCringe", "category": "other" }
+  ],
+
+  "brighteon": [
+    { "url": "https://www.brighteon.com/browse/popular-videos", "category": "auto", "label": "Brighteon Trending" },
+    { "url": "https://www.brighteon.com/categories/87960295-2ca4-414d-a836-e150d6e3dc1e/all", "category": "politics", "label": "Brighteon Politics" },
+    { "url": "https://www.brighteon.com/categories/4ad59df9-25ce-424d-8ac4-4f92d58322b9/all", "category": "health", "label": "Brighteon Health" }
+  ],
+
+  "brightnews": { "enabled": true, "url": "https://brightnews.ai/" },
+
+  "site": {
+    "name": "The Liberator",
+    "tagline": "Video wire for politics, health and whatever people are fighting about today"
+  },
+
+  "community": {
+    "_help": "Optional public sharing. See README step 5. Leave blank to turn it off.",
+    "formUrl": "",
+    "formLinkField": "",
+    "formCategoryField": "",
+    "sheetCsvUrl": ""
+  },
+
+  "settings": {
+    "keepDays": 7,
+    "maxItems": 900,
+    "communityKeepDays": 30
+  }
+}

@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Liberator · Video Wire</title>
+  <meta name="description" content="A constantly updating video feed of politics, health and the stories people are arguing about.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="masthead">
+    <div class="brand">
+      <span class="onair"><i></i>LIVE WIRE</span>
+      <h1 id="siteName">The Liberator</h1>
+      <p id="tagline" class="tagline"></p>
+    </div>
+    <div class="head-tools">
+      <label class="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+        <input id="q" type="search" placeholder="Search titles and channels  ( / )" autocomplete="off">
+      </label>
+      <button id="pasteBtn" class="btn primary">+ Paste a link</button>
+    </div>
+  </header>
+
+  <nav class="rail" aria-label="Sections">
+    <div class="tabs" id="tabs" role="tablist">
+      <button data-view="all" class="on">All</button>
+      <button data-view="politics">Politics</button>
+      <button data-view="health">Health</button>
+      <button data-view="other">Everything else</button>
+      <button data-view="community">Shared by viewers</button>
+      <button data-view="saved">Saved <b id="savedCount">0</b></button>
+      <button data-view="sources">Sources</button>
+    </div>
+    <div class="status" id="status">Loading…</div>
+  </nav>
+
+  <section class="controls" id="controls">
+    <div class="seg" id="sort" role="radiogroup" aria-label="Sort">
+      <button data-sort="hot" class="on">Hot</button>
+      <button data-sort="heat">Controversial</button>
+      <button data-sort="new">Newest</button>
+    </div>
+    <div class="chips" id="platforms" aria-label="Platforms"></div>
+    <label class="toggle"><input type="checkbox" id="hideShorts"> Hide shorts</label>
+  </section>
+
+  <section class="trending" id="trending" hidden>
+    <span class="label">Trending in the last 24 hours</span>
+    <div id="trendWords"></div>
+  </section>
+
+  <div id="newBanner" class="new-banner" hidden></div>
+
+  <main>
+    <div id="savedTools" class="saved-tools" hidden>
+      <p>Saved videos live in this browser only. Export a backup file to keep them safe or move them to another device.</p>
+      <div>
+        <button class="btn" id="exportBtn">Export backup</button>
+        <label class="btn">Import backup<input type="file" id="importFile" accept=".json,application/json" hidden></label>
+        <button class="btn ghost" id="clearBtn">Clear all</button>
+      </div>
+    </div>
+    <div id="grid" class="grid"></div>
+    <div id="sourcesView" hidden></div>
+    <div id="empty" class="empty" hidden></div>
+    <div id="more" class="more"></div>
+  </main>
+
+  <!-- Player -->
+  <div id="player" class="overlay" hidden>
+    <div class="player" role="dialog" aria-modal="true" aria-labelledby="pTitle">
+      <div class="p-top">
+        <button class="icon" id="pPrev" title="Previous (K)">‹</button>
+        <span id="pPos" class="mono"></span>
+        <button class="icon" id="pNext" title="Next (J)">›</button>
+        <span class="spacer"></span>
+        <button class="icon" id="pClose" title="Close (Esc)">✕</button>
+      </div>
+      <div id="pStage" class="stage"></div>
+      <div class="p-info">
+        <div class="p-meta mono" id="pMeta"></div>
+        <h2 id="pTitle"></h2>
+        <p id="pNoteShared" class="shared-note" hidden></p>
+        <div class="p-actions">
+          <button class="btn primary" id="pSave">Save</button>
+          <a class="btn" id="pOpen" target="_blank" rel="noopener">Open original ↗</a>
+          <button class="btn" id="pCopy">Copy link</button>
+          <button class="btn" id="pShare" hidden>Share publicly</button>
+        </div>
+        <label id="pNoteWrap" class="note" hidden>
+          <span>Your note (only you can see this)</span>
+          <textarea id="pNote" rows="2" placeholder="Talking points, timestamps, who to call out…"></textarea>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Paste a link -->
+  <div id="paste" class="overlay" hidden>
+    <form class="sheet" id="pasteForm" role="dialog" aria-modal="true" aria-labelledby="pasteTitle">
+      <div class="sheet-head">
+        <h2 id="pasteTitle">Paste a video link</h2>
+        <button type="button" class="icon" data-close>✕</button>
+      </div>
+      <p class="hint">Works with X (Twitter), YouTube, Rumble, Brighteon, Reddit and Streamable. Video posts only.</p>
+      <input id="pasteUrl" type="url" required placeholder="https://x.com/someone/status/…">
+      <p id="pasteKind" class="kind mono"></p>
+      <div class="row">
+        <label>Section
+          <select id="pasteCat">
+            <option value="politics">Politics</option>
+            <option value="health">Health</option>
+            <option value="other">Everything else</option>
+          </select>
+        </label>
+      </div>
+      <label>Note (optional)
+        <input id="pasteNote" type="text" maxlength="200" placeholder="Why this one?">
+      </label>
+      <div class="sheet-actions">
+        <button class="btn primary" type="submit">Save to my list</button>
+        <button class="btn" type="button" id="pasteShare" hidden>Save and share publicly</button>
+      </div>
+      <p class="hint small" id="shareHint" hidden>Shared links are checked automatically (must contain a video, nothing explicit) and show up under “Shared by viewers” within about 30–60 minutes.</p>
+    </form>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <footer class="foot mono">
+    Videos belong to their creators and play from the original sites. Updated automatically every 30 minutes.
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
