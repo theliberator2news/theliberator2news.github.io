@@ -232,7 +232,7 @@
     let list = v === 'saved'
       ? S.saved.slice().sort((a, b) => b.savedAt - a.savedAt).map((s) => ({ ...s.item, _note: s.note }))
       : S.items.filter((i) => !S.muted.has(i.sourceKey));
-    if (v === 'politics' || v === 'health' || v === 'other') list = list.filter((i) => i.category === v);
+    if (['politics', 'health', 'awakening', 'other'].includes(v)) list = list.filter((i) => i.category === v);
     if (v === 'community') list = list.filter((i) => i.community);
     if (v !== 'saved') {
       list = list.filter((i) => !prefs.off.includes(i.platform));
@@ -545,7 +545,7 @@
     const u = new URL(c.formUrl.replace(/\/viewform.*$/, '/viewform'));
     u.searchParams.set('usp', 'pp_url');
     u.searchParams.set(c.formLinkField, url);
-    if (c.formCategoryField && category) u.searchParams.set(c.formCategoryField, { politics: 'Politics', health: 'Health', other: 'Other' }[category] || 'Other');
+    if (c.formCategoryField && category) u.searchParams.set(c.formCategoryField, { politics: 'Politics', health: 'Health', awakening: 'Awakening', other: 'Other' }[category] || 'Other');
     return u.toString();
   }
 

@@ -70,11 +70,13 @@ async function pool(items, size, fn) {
 }
 
 const HEALTH_WORDS = /\b(health|vaccin\w*|covid|cancer|diet|doctor|medic\w*|pharma\w*|disease|nutrition|fda|cdc|virus|heart|brain|sleep|fasting|supplement\w*|drug|hospital|autism|obesity|diabetes|food|maha|rfk)\b/i;
-export const guessCategory = (title = '') => (HEALTH_WORDS.test(title) ? 'health' : 'politics');
+const AWAKE_WORDS = /\b(conscious\w*|spiritual\w*|awaken\w*|soul|meditat\w*|ufos?|uaps?|aliens?|ancient|pyramids?|atlantis|frequency|manifest\w*|third eye|starseed|ascension|near.death|afterlife|psychic|occult|prophec\w*|disclosure)\b/i;
+export const guessCategory = (title = '') => (AWAKE_WORDS.test(title) ? 'awakening' : HEALTH_WORDS.test(title) ? 'health' : 'politics');
 const normCategory = (c, title) => {
   c = String(c || '').toLowerCase();
   if (c.startsWith('pol') || c.includes('news')) return 'politics';
   if (c.startsWith('heal')) return 'health';
+  if (/awak|spirit|conscious|myster/.test(c)) return 'awakening';
   if (c.startsWith('oth')) return 'other';
   return guessCategory(title);
 };

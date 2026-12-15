@@ -71,7 +71,7 @@ Public sharing uses a free Google Form as a mailbox. Visitors don't need an acco
 1. Go to **forms.google.com** and create a blank form called something like "Share a video".
 2. Add three questions:
    - **Video link**: Short answer, required
-   - **Category**: Multiple choice with the options `Politics`, `Health` and `Other`
+   - **Category**: Multiple choice with the options `Politics`, `Health`, `Awakening` and `Other`
    - **Note**: Short answer, not required
 3. In the form's **Settings**, make sure it does **not** collect email addresses.
 4. Open the **Responses** tab → **Link to Sheets** → **Create**. A Google Sheet opens.
@@ -135,7 +135,7 @@ Edit `sources.json` on GitHub with the ✏️ pencil:
 - **YouTube by channel id** (more reliable than handles): `{ "id": "UC...", "name": "Channel name", "category": "politics" }`. The id is in the channel's address after `/channel/`, or on the channel's About page under "Share channel → Copy channel ID".
 - **Reddit**: add `{ "sub": "SubredditName", "category": "politics" }`. Only video posts are kept.
 - **Brighteon**: add any Brighteon browse, category or channel page with `{ "url": "...", "category": "politics", "label": "Name" }`.
-- **Category** must be `politics`, `health` or `other`.
+- **Category** must be `politics`, `health`, `awakening` or `other`.
 - To change the site name and tagline, edit the `site` section.
 - **Explore hashtags**: edit the `explore` section. Each group has a name and a list of tags, written without the `#`. Add, remove or rename freely.
 

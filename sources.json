@@ -1,5 +1,5 @@
 {
-  "_help": "Edit this file to change what the feed pulls in. Categories: politics, health, other. For YouTube, use the channel's @handle (from its YouTube page address) or, more reliably, its channel id (starts with UC). Reddit comes from PullPush, a free archive, because Reddit blocks GitHub's servers. Sources that fail are listed on the site's Sources page so you can fix or remove them.",
+  "_help": "Edit this file to change what the feed pulls in. Categories: politics, health, awakening, other. For YouTube, use the channel's @handle (from its YouTube page address) or, more reliably, its channel id (starts with UC). Reddit comes from PullPush, a free archive, because Reddit blocks GitHub's servers. Sources that fail are listed on the site's Sources page so you can fix or remove them.",
 
   "youtube": [
     { "handle": "@FoxNews", "category": "politics" },
@@ -41,6 +41,16 @@
     { "handle": "@DoctorMike", "category": "health" },
     { "handle": "@MedCram", "category": "health" },
     { "id": "UCpWhiwlOPxOmwQu5xyjtLDw", "name": "Dr. Berg Shorts", "category": "health" },
+
+    { "id": "UCk_foUwmaHeFhmAZMnEHQsw", "name": "Graham Hancock", "category": "awakening" },
+    { "id": "UC2Stn8atEra7SMdPWyQoSLA", "name": "UnchartedX", "category": "awakening" },
+    { "id": "UCFVqzO9_qHVckKqNC95o9tw", "name": "Gaia", "category": "awakening" },
+    { "handle": "@NextLevelSoul", "category": "awakening" },
+    { "id": "UC867Q451mPjjD52peYqpF4A", "name": "Aaron Abke", "category": "awakening" },
+    { "handle": "@drjoedispenza", "category": "awakening" },
+    { "handle": "@TheoriesofEverything", "category": "awakening" },
+    { "handle": "@JesseMichels", "category": "awakening" },
+    { "handle": "@ShawnRyanShow", "category": "awakening" },
 
     { "handle": "@JREClips", "category": "other" },
     { "handle": "@lexfridman", "category": "other" },
