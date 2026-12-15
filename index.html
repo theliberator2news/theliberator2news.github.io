@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
   <header class="masthead">
@@ -23,6 +23,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
         <input id="q" type="search" placeholder="Search titles and channels  ( / )" autocomplete="off">
       </label>
+      <button id="rouletteBtn" class="btn roulette" title="Go live: random videos from each section, in stream mode (R)">🎲 Random stream</button>
       <button id="pasteBtn" class="btn primary">+ Paste a link</button>
     </div>
   </header>
@@ -102,6 +103,7 @@
           <a class="btn" id="pOpen" target="_blank" rel="noopener">Open original ↗</a>
           <button class="btn" id="pCopy">Copy link</button>
           <button class="btn" id="pShare" hidden>Share publicly</button>
+          <button class="btn stream-btn" id="pStream" title="Place and size the video for streaming (T)">⤢ Stream mode</button>
         </div>
         <label id="pNoteWrap" class="note" hidden>
           <span>Your note (only you can see this)</span>
@@ -109,6 +111,58 @@
         </label>
       </div>
     </div>
+  </div>
+
+  <!-- Stream mode controls (inside the player overlay's layer) -->
+  <div id="streamUI" hidden>
+    <div id="sbar" class="sbar" role="toolbar" aria-label="Stream layout">
+      <div class="sgroup" id="sPresets">
+        <button data-preset="full" title="Fill the screen (1)">Full</button>
+        <button data-preset="left" title="Left side, space on the right (2)">◧ Left</button>
+        <button data-preset="right" title="Right side, space on the left (3)">◨ Right</button>
+        <button data-preset="tl" title="Top left (4)">↖</button>
+        <button data-preset="tr" title="Top right (5)">↗</button>
+        <button data-preset="bl" title="Bottom left (6)">↙</button>
+        <button data-preset="br" title="Bottom right (7)">↘</button>
+        <button data-preset="center" title="Centered (8)">Center</button>
+      </div>
+      <label class="sfield">Size <input type="range" id="sSize" min="20" max="100" step="1"><b id="sSizeVal"></b></label>
+      <label class="sfield">Background
+        <select id="sBg">
+          <option value="#000000">Black</option>
+          <option value="#0a0b0d">Dark grey</option>
+          <option value="#00b140">Green screen</option>
+          <option value="#0047bb">Blue screen</option>
+          <option value="#ff00ff">Magenta key</option>
+        </select>
+      </label>
+      <label class="sfield"><input type="checkbox" id="sCaption"> Title caption</label>
+      <label class="sfield"><input type="checkbox" id="sAuto"> Always open in stream mode</label>
+      <div class="sgroup rgroup" id="rControls" hidden>
+        <button id="rSkip" class="skip" title="Skip to another random video (N or →)">⏭ Skip</button>
+        <span class="rcats" id="rCats"></span>
+        <select id="rLen" title="Video length for random picks">
+          <option value="any">Any length</option>
+          <option value="short">Shorts only</option>
+          <option value="u5">Under 5 min</option>
+          <option value="mid">5–20 min</option>
+          <option value="long">20 min+</option>
+        </select>
+        <label class="sfield"><input type="checkbox" id="rCard"> “Up next” card</label>
+      </div>
+      <div class="sgroup">
+        <button id="sPrev" title="Previous video (K)">‹ Prev</button>
+        <button id="sNext" title="Next video (J)">Next ›</button>
+        <button id="sFull" title="Browser full screen (F)">Full screen</button>
+        <button id="sExit" class="on" title="Back to the normal player (Esc)">Exit stream mode</button>
+      </div>
+      <p class="shint">Drag the red bar to move the video · drag the corner to resize · keys 1–8 for layouts · the controls hide when you stop moving the mouse</p>
+    </div>
+    <div id="sDrag" title="Drag to move">⠿ drag to move</div>
+    <div id="sResize" title="Drag to resize"></div>
+    <div id="rUp" class="rup" hidden><span>Up next</span><b id="rUpCat"></b><i id="rUpSrc"></i></div>
+    <div id="sCap" class="scap" hidden><span id="sCapSrc"></span><b id="sCapTitle"></b></div>
+    <div id="sShield" hidden></div>
   </div>
 
   <!-- Paste a link -->
@@ -149,6 +203,6 @@
     Videos belong to their creators and play from the original sites. Updated automatically every 30 minutes.
   </footer>
 
-  <script src="app.js?v=6"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>

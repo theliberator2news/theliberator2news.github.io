@@ -9,6 +9,17 @@ Everything here is free: GitHub hosts the site and runs the updater every 30 min
 - Browse by section (Politics, Health, Everything else) and sort by **Hot**, **Controversial** or **Newest**
 - See the names and topics that show up across several channels in the last 24 hours
 - Watch videos in a big player and jump between them with the arrow keys or J and K
+- **🎲 Random stream** (button at the top, or press **R**): goes live straight into stream mode with a surprise video, taking turns through Politics, Health, Liberty, Conspiracy and Everything else. It leans toward what's hot but never repeats a video in the same session.
+  - **⏭ Skip** (or **N** / **→**) gets another random video, and **Prev** (**K**) goes back to one you skipped.
+  - In the toolbar, pick which sections to include and a length (Shorts only, Under 5 min, etc.).
+  - An optional "Up next: HEALTH" card flashes for a moment before each video.
+- **Stream mode** (button in the player, or press **T**): place the video anywhere on screen for reacting live
+  - **Layouts:** Full, Left, Right, the four corners and Center (keys **1–8**), or drag the red bar to move the video and the corner to resize it
+  - **Background:** black, dark grey, or green, blue or magenta for chroma key in OBS
+  - **Title caption:** an optional on-screen title in a news-style lower third (key **C**)
+  - **Hidden controls:** they fade away after 2.5 seconds without mouse movement, so they don't show on stream
+  - **Remembered:** your layout is saved, and "Always open in stream mode" skips the button
+  - **Keys:** **F** for full screen, **J/K** for next or previous, **Esc** to leave stream mode
 - **Save** videos and add private notes. Saves stay in their own browser, and **Export/Import backup** moves them to another device.
 - Filter by length: **Shorts** (YouTube Shorts, TikToks, Reels and short vertical clips, shown as tall phone-style cards), **Under 5 min**, **5–20 min** or **20 min+**. This works within each section, so Politics + Shorts gives you political shorts.
 - See each video's length on its thumbnail

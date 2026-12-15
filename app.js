@@ -513,12 +513,13 @@
     $('#pOpen').href = i.url;
     $('#pPos').textContent = `${idx + 1} / ${S.list.length}`;
     $('#pPrev').disabled = idx === 0;
-    $('#pNext').disabled = idx >= S.list.length - 1;
+    $('#pNext').disabled = !S.roulette && idx >= S.list.length - 1;
     $('#pNoteShared').hidden = !i.note;
     $('#pNoteShared').textContent = i.note ? `Shared with note: “${i.note}”` : '';
     $('#pShare').hidden = !canShare() || i.community;
     syncPlayerSave(i);
     history.replaceState(null, '', `#v=${encodeURIComponent(i.id)}`);
+    if (SP.auto && !S.streaming) enterStream(); else layoutStream();
   }
   function syncPlayerSave(i) {
     const saved = S.saved.find((s) => s.item.id === i.id);
@@ -528,15 +529,221 @@
     $('#pNote').value = saved?.note || '';
   }
   function closePlayer() {
+    if (S.streaming) exitStream();
     $('#player').hidden = true;
     $('#pStage').innerHTML = '';
     if (hlsInstance) { hlsInstance.destroy(); hlsInstance = null; }
     document.body.style.overflow = '';
     S.playing = -1;
     history.replaceState(null, '', location.pathname + location.search);
+    if (S.roulette) { S.roulette = false; $('#rControls').hidden = true; $('#rUp').hidden = true; render(); return; }
     if (S.view === 'saved') render();
     else $$('.save').forEach((b) => { const it = S.list[+b.dataset.save]; if (it) b.classList.toggle('on', isSaved(it.id)); });
   }
+
+  // ---------- stream mode: place and size the video for reacting on stream ----------
+  const SP = Object.assign({ x: 0, y: 0.5, s: 0.72, bg: '#000000', caption: false, auto: false }, prefs.stream || {});
+  const PRESETS = {
+    full: { x: 0.5, y: 0.5, s: 1 }, left: { x: 0, y: 0.5, s: 0.72 }, right: { x: 1, y: 0.5, s: 0.72 },
+    tl: { x: 0, y: 0, s: 0.6 }, tr: { x: 1, y: 0, s: 0.6 }, bl: { x: 0, y: 1, s: 0.6 }, br: { x: 1, y: 1, s: 0.6 }, center: { x: 0.5, y: 0.5, s: 0.72 },
+  };
+  const PRESET_KEYS = Object.keys(PRESETS);
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const saveStream = () => { prefs.stream = { ...SP }; savePrefs(); };
+  $('#player').appendChild($('#streamUI'));
+
+  function streamAspect() {
+    const i = S.list[S.playing];
+    if (!i) return 16 / 9;
+    const e = i.embed || {};
+    const tall = isShort(i) || e.type === 'tiktok' || e.type === 'instagram' || (e.type === 'reddit' && e.h > e.w);
+    return tall ? 9 / 16 : 16 / 9;
+  }
+  function boxGeom() {
+    const W = innerWidth, H = innerHeight, a = streamAspect();
+    const maxW = Math.min(W, H * a);
+    const w = maxW * SP.s, h = w / a;
+    return { W, H, a, maxW, w, h, L: (W - w) * SP.x, T: (H - h) * SP.y };
+  }
+  function layoutStream() {
+    if (!S.streaming) return;
+    const g = boxGeom();
+    const px = (n) => Math.round(n) + 'px';
+    Object.assign($('#pStage').style, { left: px(g.L), top: px(g.T), width: px(g.w), height: px(g.h) });
+    Object.assign($('#sDrag').style, { left: px(g.L), top: px(g.T), width: px(g.w) });
+    Object.assign($('#sResize').style, { left: px(g.L + g.w - 26), top: px(g.T + g.h - 26) });
+    Object.assign($('#rUp').style, { left: px(g.L), top: px(g.T), width: px(g.w), height: px(g.h) });
+    Object.assign($('#sCap').style, { left: px(g.L + 16), bottom: px(g.H - g.T - g.h + 16), maxWidth: px(Math.max(200, g.w - 32)) });
+    $('#player').style.setProperty('--sbg', SP.bg);
+    $('#sSize').value = Math.round(SP.s * 100);
+    $('#sSizeVal').textContent = Math.round(SP.s * 100) + '%';
+    $('#sBg').value = SP.bg;
+    $('#sCaption').checked = SP.caption;
+    $('#sAuto').checked = SP.auto;
+    const i = S.list[S.playing];
+    $('#sCap').hidden = !SP.caption || !i;
+    if (i) { $('#sCapTitle').textContent = i.title; $('#sCapSrc').textContent = [i.source, (PLATFORMS[i.platform] || PLATFORMS.link).label].filter(Boolean).join(' · '); }
+    $('#sPrev').disabled = S.playing <= 0;
+    $('#sNext').disabled = !S.roulette && S.playing >= S.list.length - 1;
+    $$('#sPresets button').forEach((b) => { const p = PRESETS[b.dataset.preset]; b.classList.toggle('on', p.x === SP.x && p.y === SP.y && p.s === SP.s); });
+  }
+  let idleTimer;
+  function wake() {
+    if (!S.streaming) return;
+    $('#player').classList.remove('idle');
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => {
+      if ($('#sbar').matches(':hover') || !$('#sShield').hidden) return wake();
+      if ($('#sbar').contains(document.activeElement)) document.activeElement.blur();
+      $('#player').classList.add('idle');
+    }, 2500);
+  }
+  function enterStream() {
+    S.streaming = true;
+    $('#player').classList.add('streaming');
+    $('#streamUI').hidden = false;
+    layoutStream(); wake();
+  }
+  function exitStream() {
+    S.streaming = false;
+    clearTimeout(idleTimer);
+    $('#player').classList.remove('streaming', 'idle');
+    $('#streamUI').hidden = true;
+    $('#pStage').removeAttribute('style');
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  }
+  function applyPreset(name) { Object.assign(SP, PRESETS[name]); saveStream(); layoutStream(); wake(); }
+
+  function startDrag(ev, mode) {
+    ev.preventDefault();
+    const g0 = boxGeom();
+    const sx = ev.clientX, sy = ev.clientY;
+    const shield = $('#sShield');
+    shield.hidden = false;
+    shield.style.cursor = mode === 'move' ? 'move' : 'nwse-resize';
+    const move = (e) => {
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (mode === 'move') {
+        const freeX = g0.W - g0.w, freeY = g0.H - g0.h;
+        if (freeX > 0) SP.x = clamp((g0.L + dx) / freeX, 0, 1);
+        if (freeY > 0) SP.y = clamp((g0.T + dy) / freeY, 0, 1);
+      } else {
+        const w = clamp(g0.w + Math.max(dx, dy * g0.a), g0.maxW * 0.2, g0.maxW);
+        SP.s = w / g0.maxW;
+        const h = w / g0.a, freeX = g0.W - w, freeY = g0.H - h;
+        SP.x = freeX > 0 ? clamp(g0.L / freeX, 0, 1) : 0.5;
+        SP.y = freeY > 0 ? clamp(g0.T / freeY, 0, 1) : 0.5;
+      }
+      layoutStream();
+    };
+    const up = () => { shield.hidden = true; removeEventListener('pointermove', move); removeEventListener('pointerup', up); saveStream(); wake(); };
+    addEventListener('pointermove', move);
+    addEventListener('pointerup', up);
+  }
+
+  $('#pStream').addEventListener('click', enterStream);
+  $('#sExit').addEventListener('click', exitStream);
+  $('#sPresets').addEventListener('click', (e) => { const b = e.target.closest('[data-preset]'); if (b) applyPreset(b.dataset.preset); });
+  $('#sSize').addEventListener('input', (e) => { SP.s = +e.target.value / 100; layoutStream(); });
+  $('#sSize').addEventListener('change', saveStream);
+  $('#sBg').addEventListener('change', (e) => { SP.bg = e.target.value; saveStream(); layoutStream(); });
+  $('#sCaption').addEventListener('change', (e) => { SP.caption = e.target.checked; saveStream(); layoutStream(); });
+  $('#sAuto').addEventListener('change', (e) => { SP.auto = e.target.checked; saveStream(); });
+  $('#sPrev').addEventListener('click', () => openPlayer(S.playing - 1));
+  $('#sNext').addEventListener('click', () => goNext());
+
+  // ---------- random stream: a surprise video from each section in turn ----------
+  const RCATS = [['politics', 'Politics'], ['health', 'Health'], ['liberty', 'Liberty & ideas'], ['awakening', 'Conspiracy & awakening'], ['other', 'Everything else']];
+  const RP = Object.assign({ cats: RCATS.map((c) => c[0]), len: 'any', card: true }, prefs.roulette || {});
+  const saveRoulette = () => { prefs.roulette = { ...RP }; savePrefs(); };
+  let rTurn = 0;
+  const rSeen = new Set((() => { try { return JSON.parse(sessionStorage.getItem('lvf.rseen')) || []; } catch { return []; } })());
+
+  function rouletteCandidates(cat) {
+    return S.items.filter((i) => i.category === cat && !S.muted.has(i.sourceKey) && !prefs.off.includes(i.platform) && (LENGTHS[RP.len] || LENGTHS.any)(i));
+  }
+  function pickRandom() {
+    const cats = RCATS.map((c) => c[0]).filter((c) => RP.cats.includes(c));
+    if (!cats.length) { toast('Turn on at least one section'); return null; }
+    for (let k = 0; k < cats.length; k++) {
+      const cat = cats[(rTurn + k) % cats.length];
+      let pool = rouletteCandidates(cat);
+      if (!pool.length) continue;
+      let fresh = pool.filter((i) => !rSeen.has(i.id));
+      if (!fresh.length) { pool.forEach((i) => rSeen.delete(i.id)); fresh = pool; } // seen them all: start over
+      // lean toward what's hot right now, but keep it a surprise
+      fresh.sort((a, b) => (b.hot || 0) - (a.hot || 0));
+      const top = fresh.slice(0, Math.max(12, Math.ceil(fresh.length * 0.4)));
+      const weights = top.map((i) => 0.15 + (i.hot || 0));
+      let r = Math.random() * weights.reduce((a, b) => a + b, 0);
+      let pick = top[top.length - 1];
+      for (let j = 0; j < top.length; j++) { r -= weights[j]; if (r <= 0) { pick = top[j]; break; } }
+      rTurn = (rTurn + k + 1) % cats.length;
+      rSeen.add(pick.id);
+      try { sessionStorage.setItem('lvf.rseen', JSON.stringify([...rSeen].slice(-2000))); } catch {}
+      return pick;
+    }
+    toast('No videos match those random settings');
+    return null;
+  }
+  let upTimer;
+  function showUpNext(i) {
+    if (!RP.card || !S.streaming) return;
+    const label = (RCATS.find((c) => c[0] === i.category) || [, 'Random'])[1];
+    $('#rUpCat').textContent = label;
+    $('#rUpSrc').textContent = [i.source, (PLATFORMS[i.platform] || PLATFORMS.link).label, fmtDur(i.dur)].filter(Boolean).join(' · ');
+    const up = $('#rUp');
+    up.hidden = false; up.classList.remove('out'); void up.offsetWidth; up.classList.add('in');
+    clearTimeout(upTimer);
+    upTimer = setTimeout(() => { up.classList.add('out'); setTimeout(() => (up.hidden = true), 450); }, 1700);
+  }
+  function rouletteNext() {
+    const pick = pickRandom();
+    if (!pick) return;
+    S.list = [...S.list.slice(0, S.playing + 1), pick];
+    openPlayer(S.list.length - 1);
+    showUpNext(pick);
+  }
+  function goNext() {
+    if (S.roulette && S.playing >= S.list.length - 1) return rouletteNext();
+    openPlayer(Math.min(S.list.length - 1, S.playing + 1));
+  }
+  function startRoulette() {
+    if (!S.items.length) return toast('No videos loaded yet');
+    if (!$('#player').hidden) closePlayer();
+    S.roulette = true;
+    S.list = [];
+    S.playing = -1;
+    $('#rControls').hidden = false;
+    renderRouletteCats();
+    const pick = pickRandom();
+    if (!pick) { S.roulette = false; render(); return; }
+    S.list = [pick];
+    openPlayer(0);
+    if (!S.streaming) enterStream();
+    showUpNext(pick);
+  }
+  function renderRouletteCats() {
+    $('#rCats').innerHTML = RCATS.map(([k, label]) => `<button class="${RP.cats.includes(k) ? 'on' : ''}" data-rcat="${k}" title="Include ${esc(label)}">${esc(label.split(' ')[0])}</button>`).join('');
+    $('#rLen').value = RP.len;
+    $('#rCard').checked = RP.card;
+  }
+  $('#rouletteBtn').addEventListener('click', startRoulette);
+  $('#rSkip').addEventListener('click', rouletteNext);
+  $('#rCats').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-rcat]'); if (!b) return;
+    const k = b.dataset.rcat;
+    RP.cats = RP.cats.includes(k) ? RP.cats.filter((c) => c !== k) : [...RP.cats, k];
+    saveRoulette(); renderRouletteCats();
+  });
+  $('#rLen').addEventListener('change', (e) => { RP.len = e.target.value; saveRoulette(); e.target.blur(); });
+  $('#rCard').addEventListener('change', (e) => { RP.card = e.target.checked; saveRoulette(); });
+  $('#sFull').addEventListener('click', () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => toast('Full screen was blocked')); });
+  $('#sDrag').addEventListener('pointerdown', (e) => startDrag(e, 'move'));
+  $('#sResize').addEventListener('pointerdown', (e) => startDrag(e, 'resize'));
+  addEventListener('pointermove', wake);
+  addEventListener('resize', layoutStream);
+  document.addEventListener('fullscreenchange', () => setTimeout(layoutStream, 50));
 
   // ---------- paste & share ----------
   const canShare = () => !!(S.feed?.community?.formUrl && S.feed?.community?.formLinkField);
@@ -657,9 +864,9 @@
   });
 
   $('#pClose').addEventListener('click', closePlayer);
-  $('#player').addEventListener('click', (e) => { if (e.target.id === 'player') closePlayer(); });
+  $('#player').addEventListener('click', (e) => { if (e.target.id === 'player' && !S.streaming) closePlayer(); });
   $('#pPrev').addEventListener('click', () => openPlayer(S.playing - 1));
-  $('#pNext').addEventListener('click', () => openPlayer(S.playing + 1));
+  $('#pNext').addEventListener('click', () => goNext());
   $('#pSave').addEventListener('click', () => { const i = S.list[S.playing]; toggleSave(i); syncPlayerSave(i); });
   $('#pNote').addEventListener('input', (e) => {
     const s = S.saved.find((x) => x.item.id === S.list[S.playing]?.id);
@@ -684,12 +891,22 @@
   });
 
   document.addEventListener('keydown', (e) => {
-    const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName);
-    if (e.key === 'Escape') { if (!$('#player').hidden) closePlayer(); else if (!$('#paste').hidden) $('#paste').hidden = true; return; }
+    const ae = document.activeElement;
+    const typing = ae && (ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT' || (ae.tagName === 'INPUT' && !['checkbox', 'range', 'radio', 'button'].includes(ae.type)));
+    if (e.key === 'Escape') { if (S.streaming) exitStream(); else if (!$('#player').hidden) closePlayer(); else if (!$('#paste').hidden) $('#paste').hidden = true; return; }
     if (typing) return;
+    if (S.streaming) {
+      wake();
+      const n = +e.key;
+      if (n >= 1 && n <= 8) return applyPreset(PRESET_KEYS[n - 1]);
+      if (e.key === 'f') return $('#sFull').click();
+      if (e.key === 'c') { SP.caption = !SP.caption; saveStream(); return layoutStream(); }
+    } else if (!$('#player').hidden && e.key === 't') return enterStream();
+    if ($('#player').hidden && e.key === 'r') return startRoulette();
     if (e.key === '/') { e.preventDefault(); $('#q').focus(); }
     if (!$('#player').hidden) {
-      if (e.key === 'j' || e.key === 'ArrowRight') openPlayer(Math.min(S.list.length - 1, S.playing + 1));
+      if (e.key === 'j' || e.key === 'ArrowRight') goNext();
+      if (e.key === 'n' && S.roulette) rouletteNext();
       if (e.key === 'k' || e.key === 'ArrowLeft') openPlayer(Math.max(0, S.playing - 1));
       if (e.key === 's') $('#pSave').click();
     }
