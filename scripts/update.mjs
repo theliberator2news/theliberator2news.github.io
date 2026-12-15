@@ -163,6 +163,7 @@ export function parseYouTubeFeed(xml, src) {
       short: link.includes('/shorts/'),
       stats: { views: +(g(/<media:statistics views="(\d+)"/) || 0), likes: +(g(/<media:starRating count="(\d+)"/) || 0) },
       desc: clip(decode(g(/<media:description>([\s\S]*?)<\/media:description>/) || ''), 300),
+      ...(src.news ? { news: true } : {}),
     });
   }
   return items;
@@ -404,13 +405,14 @@ export function parseBrightNews(html, src) {
     if (v.kind === 'brighteon') {
       const it = brighteonItem({ id: v.id, title: text, published: date ? toISO(date) : null }, { ...src, category });
       it.source = 'BrightNews pick';
+      it.news = true;
       it.pick = true;
       items.push(it);
     } else {
       items.push({
         id: 'yt:' + v.id, platform: 'youtube', category, title: text,
         url: `https://www.youtube.com/watch?v=${v.id}`, embed: { type: 'youtube', id: v.id },
-        thumb: `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`, source: 'BrightNews pick', sourceKey: src.key,
+        thumb: `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`, source: 'BrightNews pick', sourceKey: src.key, news: true,
         published: date ? toISO(date) : null, stats: {}, pick: true,
       });
     }
@@ -689,7 +691,7 @@ export async function main() {
         try { items = await src.run(src, state); break; }
         catch (e) { if (t + 1 >= tries) throw e; await new Promise((r) => setTimeout(r, 8000)); }
       }
-      sourceReport.push({ key: src.key, name: src.name || label, platform: src.platform, category: src.category, ok: true, count: items.length });
+      sourceReport.push({ key: src.key, name: src.name || label, platform: src.platform, category: src.category, ok: true, count: items.length, ...(src.news ? { news: true } : {}) });
       console.log(`ok   ${String(items.length).padStart(3)}  ${src.platform}  ${label}`);
       return items;
     } catch (e) {

@@ -387,3 +387,37 @@ textarea:focus, .sheet input:focus, .sheet select:focus { border-color: #4a505a;
 .rup b { font-size: clamp(30px, 6vw, 84px); line-height: 0.95; font-weight: 900; font-variation-settings: "wdth" 62; text-transform: uppercase; color: #fff; }
 .rup i { font: 500 13px var(--mono); font-style: normal; color: var(--muted); }
 @media (max-width: 760px) { .btn.roulette { width: 100%; } }
+
+/* ---------- news-only toggle ---------- */
+.chip.newsbtn { font-size: 12px; }
+.chip.newsbtn.on { background: var(--text); color: var(--bg); border-color: var(--text); }
+
+/* ---------- time bar ---------- */
+.stime { position: fixed; z-index: 6; display: flex; align-items: center; gap: 10px; height: 28px; padding: 0 2px; pointer-events: none; }
+.stime.inside { padding: 0 10px; background: linear-gradient(0deg, rgba(0,0,0,0.75), rgba(0,0,0,0)); }
+.strack { flex: 1; height: 8px; border-radius: 99px; background: rgba(255,255,255,0.18); overflow: hidden; pointer-events: auto; cursor: pointer; box-shadow: 0 0 0 1px rgba(0,0,0,0.35); }
+.sfill { height: 100%; width: 0; background: var(--red); border-radius: 99px; transition: width .25s linear; }
+.stime.approx .sfill { background: repeating-linear-gradient(90deg, var(--red) 0 10px, #c2362a 10px 20px); }
+.stext { font: 700 13px var(--mono); color: #fff; white-space: nowrap; text-shadow: 0 1px 3px rgba(0,0,0,0.9); background: rgba(0,0,0,0.55); padding: 3px 8px; border-radius: 6px; }
+
+/* ---------- drawing ---------- */
+#drawCanvas { position: fixed; inset: 0; z-index: 7; pointer-events: none; }
+#drawCanvas.live { pointer-events: auto; cursor: crosshair; touch-action: none; }
+#player.drawing.idle { cursor: auto; }
+#player.drawing #sDrag, #player.drawing #sResize { display: none; }
+.ddock {
+  position: fixed; left: 12px; top: 50%; transform: translateY(-50%); z-index: 8;
+  display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 8px;
+  background: rgba(19,21,25,0.95); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+  transition: opacity .25s; max-height: calc(100vh - 24px); overflow-y: auto; scrollbar-width: none;
+}
+#player.idle .ddock { opacity: 0; }
+.ddock button { width: 38px; height: 34px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); cursor: pointer; font-size: 16px; font-weight: 700; color: var(--text); }
+.ddock button.on { background: var(--red); border-color: var(--red); color: #fff; }
+.ddock .done { width: auto; padding: 0 8px; font-size: 12px; background: var(--text); color: var(--bg); }
+#dColors { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.ddock .swatch { width: 17px; height: 17px; padding: 0; border-radius: 50%; background: var(--sw); border: 2px solid rgba(255,255,255,0.25); }
+.ddock .swatch.on { outline: 2px solid #fff; outline-offset: 2px; border-color: transparent; }
+.dsep { width: 24px; height: 1px; background: var(--line); margin: 2px 0; }
+.dauto { display: flex; flex-direction: column; align-items: center; font: 600 9px var(--mono); color: var(--muted); text-transform: uppercase; gap: 2px; }
+.dauto input { accent-color: var(--red); }

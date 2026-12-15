@@ -18,7 +18,7 @@
     get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { toast('Your browser blocked saving. Use Export to keep a copy.'); } },
   };
-  const prefs = Object.assign({ sort: 'hot', off: [], len: 'any' }, store.get(LS.prefs, {}));
+  const prefs = Object.assign({ sort: 'hot', off: [], len: 'any', newsOnly: false }, store.get(LS.prefs, {}));
   delete prefs.hideShorts;
   const S = {
     feed: null,
@@ -237,6 +237,7 @@
     if (v !== 'saved') {
       list = list.filter((i) => !prefs.off.includes(i.platform));
       list = list.filter(LENGTHS[prefs.len] || LENGTHS.any);
+      if (prefs.newsOnly) list = list.filter((i) => i.news);
     }
     if (S.q) {
       const words = S.q.toLowerCase().split(/\s+/).filter(Boolean);
@@ -323,6 +324,7 @@
     $$('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.view === view));
     $$('#sort button').forEach((b) => b.classList.toggle('on', b.dataset.sort === prefs.sort));
     $$('#len button').forEach((b) => b.classList.toggle('on', b.dataset.len === prefs.len));
+    $('#newsOnly').classList.toggle('on', prefs.newsOnly);
     $('#grid').classList.toggle('shorts', prefs.len === 'short' && view !== 'saved');
     $('#savedCount').textContent = S.saved.length;
     const page = view === 'sources' || view === 'explore';
@@ -465,14 +467,26 @@
   let twLoading;
   const loadTwitter = () => (twLoading ||= loadScript('https://platform.twitter.com/widgets.js').then(() => new Promise((r) => (window.twttr?.ready ? twttr.ready(r) : r()))));
   let hlsInstance;
+  let ytLoading, ytPlayer = null, mediaEl = null, t0 = 0;
+  const loadYT = () => (ytLoading ||= new Promise((ok, fail) => {
+    if (window.YT?.Player) return ok();
+    const prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => { prev?.(); ok(); };
+    loadScript('https://www.youtube.com/iframe_api').catch(fail);
+  }));
 
   function stage(i) {
     const st = $('#pStage');
     if (hlsInstance) { hlsInstance.destroy(); hlsInstance = null; }
+    ytPlayer = null; mediaEl = null; t0 = performance.now();
     st.innerHTML = '';
     const e = i.embed || { type: 'link' };
     const frame = (src, tall) => { st.innerHTML = `<div class="frame${tall ? ' tall' : ''}"><iframe src="${esc(src)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`; };
-    if (e.type === 'youtube') frame(`https://www.youtube-nocookie.com/embed/${encodeURIComponent(e.id)}?autoplay=1&rel=0&playsinline=1`, i.short);
+    if (e.type === 'youtube') {
+      frame(`https://www.youtube-nocookie.com/embed/${encodeURIComponent(e.id)}?autoplay=1&rel=0&playsinline=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`, i.short);
+      const ifr = $('iframe', st);
+      loadYT().then(() => { if (ifr.isConnected) { const p = new YT.Player(ifr, { events: { onReady: () => { if (ifr.isConnected) ytPlayer = p; } } }); } }).catch(() => {});
+    }
     else if (e.type === 'brighteon') frame(`https://www.brighteon.com/embed/${encodeURIComponent(e.id)}`);
     else if (e.type === 'iframe' && /^https:\/\//.test(e.src)) frame(e.src, i.short);
     else if (e.type === 'tiktok') frame(`https://www.tiktok.com/player/v1/${encodeURIComponent(e.id)}?autoplay=1&rel=0&description=1`, true);
@@ -486,6 +500,7 @@
       const tall = e.h && e.w && e.h > e.w;
       st.innerHTML = `<div class="frame${tall ? ' tall' : ''}"><video controls autoplay playsinline ${i.thumb ? `poster="${esc(i.thumb)}"` : ''}></video></div>`;
       const v = $('video', st);
+      mediaEl = v;
       const fallback = () => { if (e.mp4) { v.src = e.mp4; v.play().catch(() => {}); } else linkOut(i, 'This Reddit video could not be played here.'); };
       if (e.hls && v.canPlayType('application/vnd.apple.mpegurl')) { v.src = e.hls; v.onerror = fallback; }
       else if (e.hls) loadHls().then(() => {
@@ -519,6 +534,7 @@
     $('#pShare').hidden = !canShare() || i.community;
     syncPlayerSave(i);
     history.replaceState(null, '', `#v=${encodeURIComponent(i.id)}`);
+    if (S.streaming && DP.autoClear && strokes.length) clearDrawing();
     if (SP.auto && !S.streaming) enterStream(); else layoutStream();
   }
   function syncPlayerSave(i) {
@@ -542,7 +558,7 @@
   }
 
   // ---------- stream mode: place and size the video for reacting on stream ----------
-  const SP = Object.assign({ x: 0, y: 0.5, s: 0.72, bg: '#000000', caption: false, auto: false }, prefs.stream || {});
+  const SP = Object.assign({ x: 0, y: 0.5, s: 0.72, bg: '#000000', caption: false, auto: false, timebar: true }, prefs.stream || {});
   const PRESETS = {
     full: { x: 0.5, y: 0.5, s: 1 }, left: { x: 0, y: 0.5, s: 0.72 }, right: { x: 1, y: 0.5, s: 0.72 },
     tl: { x: 0, y: 0, s: 0.6 }, tr: { x: 1, y: 0, s: 0.6 }, bl: { x: 0, y: 1, s: 0.6 }, br: { x: 1, y: 1, s: 0.6 }, center: { x: 0.5, y: 0.5, s: 0.72 },
@@ -579,6 +595,12 @@
     $('#sSizeVal').textContent = Math.round(SP.s * 100) + '%';
     $('#sBg').value = SP.bg;
     $('#sCaption').checked = SP.caption;
+    $('#sTimeOn').checked = SP.timebar;
+    // time bar sits just under the video when there's room, otherwise along its bottom edge
+    const below = g.H - (g.T + g.h) >= 34;
+    Object.assign($('#sTime').style, { left: px(g.L), width: px(g.w), top: px(below ? g.T + g.h + 6 : g.T + g.h - 30) });
+    $('#sTime').classList.toggle('inside', !below);
+    sizeCanvas();
     $('#sAuto').checked = SP.auto;
     const i = S.list[S.playing];
     $('#sCap').hidden = !SP.caption || !i;
@@ -593,11 +615,140 @@
     $('#player').classList.remove('idle');
     clearTimeout(idleTimer);
     idleTimer = setTimeout(() => {
-      if ($('#sbar').matches(':hover') || !$('#sShield').hidden) return wake();
+      if ($('#sbar').matches(':hover') || $('#drawDock').matches(':hover') || drawing || !$('#sShield').hidden) return wake();
       if ($('#sbar').contains(document.activeElement)) document.activeElement.blur();
       $('#player').classList.add('idle');
     }, 2500);
   }
+  // ---------- time bar ----------
+  function playback() {
+    const i = S.list[S.playing];
+    if (!i) return null;
+    try {
+      if (ytPlayer?.getCurrentTime) { const d = ytPlayer.getDuration() || i.dur; if (d) return { cur: ytPlayer.getCurrentTime() || 0, dur: d, seek: (t) => ytPlayer.seekTo(t, true) }; }
+    } catch {}
+    if (mediaEl && isFinite(mediaEl.duration) && mediaEl.duration > 0) return { cur: mediaEl.currentTime, dur: mediaEl.duration, seek: (t) => { mediaEl.currentTime = t; } };
+    if (i.dur) return { cur: Math.min(i.dur, (performance.now() - t0) / 1000), dur: i.dur, approx: true };
+    return null;
+  }
+  function tickTime() {
+    const box = $('#sTime');
+    if (!S.streaming || !SP.timebar) { box.hidden = true; return; }
+    const pb = playback();
+    if (!pb) { box.hidden = true; return; }
+    box.hidden = false;
+    const pct = Math.max(0, Math.min(100, (pb.cur / pb.dur) * 100));
+    $('#sFill').style.width = pct + '%';
+    const left = Math.max(0, pb.dur - pb.cur);
+    $('#sText').textContent = `${pb.approx ? '≈ ' : ''}${fmtDur(pb.cur) || '0:00'} / ${fmtDur(pb.dur)}  ·  ${fmtDur(left) || '0:00'} left`;
+    box.classList.toggle('approx', !!pb.approx);
+  }
+  setInterval(tickTime, 250);
+  $('#sTrack').addEventListener('click', (e) => {
+    const pb = playback(); if (!pb?.seek) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    pb.seek(((e.clientX - r.left) / r.width) * pb.dur);
+  });
+  $('#sTimeOn').addEventListener('change', (e) => { SP.timebar = e.target.checked; saveStream(); tickTime(); });
+
+  // ---------- drawing on screen ----------
+  const DP = Object.assign({ tool: 'pen', color: '#ff3b30', size: 8, autoClear: true }, prefs.draw || {});
+  const saveDraw = () => { prefs.draw = { ...DP }; savePrefs(); };
+  const COLORS = ['#ff3b30', '#ffd60a', '#ffffff', '#30d158', '#0a84ff', '#000000'];
+  let strokes = [], cur = null, drawing = false;
+  const cvs = $('#drawCanvas'), ctx = cvs.getContext('2d');
+  function sizeCanvas() {
+    const dpr = window.devicePixelRatio || 1;
+    const w = innerWidth, h = innerHeight;
+    if (cvs.width !== Math.round(w * dpr) || cvs.height !== Math.round(h * dpr)) {
+      cvs.width = Math.round(w * dpr); cvs.height = Math.round(h * dpr);
+      cvs.style.width = w + 'px'; cvs.style.height = h + 'px';
+      redraw();
+    }
+  }
+  function paint(st) {
+    const W = innerWidth, H = innerHeight;
+    const P = st.pts.map(([x, y]) => [x * W, y * H]);
+    if (!P.length) return;
+    ctx.save();
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const path = () => {
+      ctx.beginPath();
+      const [a, b] = [P[0], P[P.length - 1]];
+      if (st.tool === 'pen' || st.tool === 'eraser') { ctx.moveTo(...a); for (const p of P.slice(1)) ctx.lineTo(...p); if (P.length === 1) ctx.lineTo(a[0] + 0.1, a[1]); }
+      else if (st.tool === 'arrow') {
+        const ang = Math.atan2(b[1] - a[1], b[0] - a[0]), head = 10 + st.size * 2.2;
+        ctx.moveTo(...a); ctx.lineTo(...b);
+        ctx.moveTo(b[0] - head * Math.cos(ang - 0.45), b[1] - head * Math.sin(ang - 0.45)); ctx.lineTo(...b);
+        ctx.lineTo(b[0] - head * Math.cos(ang + 0.45), b[1] - head * Math.sin(ang + 0.45));
+      } else if (st.tool === 'circle') {
+        ctx.ellipse((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.abs(b[0] - a[0]) / 2 + 1, Math.abs(b[1] - a[1]) / 2 + 1, 0, 0, Math.PI * 2);
+      } else if (st.tool === 'box') ctx.rect(a[0], a[1], b[0] - a[0], b[1] - a[1]);
+    };
+    if (st.tool === 'eraser') {
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.lineWidth = st.size * 4; path(); ctx.stroke();
+    } else {
+      // dark edge first so marks stay visible on any background
+      ctx.strokeStyle = st.color === '#000000' ? 'rgba(255,255,255,0.6)' : 'rgba(0,0,0,0.55)';
+      ctx.lineWidth = st.size + 4; path(); ctx.stroke();
+      ctx.strokeStyle = st.color; ctx.lineWidth = st.size; path(); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function redraw() {
+    const dpr = window.devicePixelRatio || 1;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, cvs.width, cvs.height);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    for (const st of strokes) paint(st);
+    if (cur) paint(cur);
+  }
+  const ptOf = (e) => [e.clientX / innerWidth, e.clientY / innerHeight];
+  cvs.addEventListener('pointerdown', (e) => {
+    if (!S.drawMode) return;
+    e.preventDefault(); cvs.setPointerCapture(e.pointerId);
+    drawing = true; cur = { tool: DP.tool, color: DP.color, size: DP.size, pts: [ptOf(e)] };
+    redraw();
+  });
+  cvs.addEventListener('pointermove', (e) => {
+    if (!drawing) return;
+    if (cur.tool === 'pen' || cur.tool === 'eraser') cur.pts.push(ptOf(e)); else cur.pts[1] = ptOf(e);
+    redraw();
+  });
+  const endStroke = () => { if (!drawing) return; drawing = false; if (cur) strokes.push(cur); cur = null; redraw(); };
+  cvs.addEventListener('pointerup', endStroke);
+  cvs.addEventListener('pointercancel', endStroke);
+
+  function renderDock() {
+    $$('#drawDock [data-tool]').forEach((b) => b.classList.toggle('on', b.dataset.tool === DP.tool));
+    $$('#drawDock [data-size]').forEach((b) => b.classList.toggle('on', +b.dataset.size === DP.size));
+    $('#dColors').innerHTML = COLORS.map((c) => `<button class="swatch${c === DP.color ? ' on' : ''}" data-color="${c}" style="--sw:${c}" title="${c}"></button>`).join('');
+    $('#dAuto').checked = DP.autoClear;
+    $('#drawBtn').classList.toggle('on', !!S.drawMode);
+  }
+  function setDraw(on) {
+    S.drawMode = on;
+    cvs.hidden = !on && !strokes.length;
+    cvs.classList.toggle('live', on);
+    $('#drawDock').hidden = !on;
+    $('#player').classList.toggle('drawing', on);
+    sizeCanvas(); renderDock(); redraw();
+  }
+  function clearDrawing() { strokes = []; cur = null; redraw(); if (!S.drawMode) cvs.hidden = true; }
+  $('#drawBtn').addEventListener('click', () => setDraw(!S.drawMode));
+  $('#dDone').addEventListener('click', () => setDraw(false));
+  $('#dUndo').addEventListener('click', () => { strokes.pop(); redraw(); });
+  $('#dClear').addEventListener('click', clearDrawing);
+  $('#dAuto').addEventListener('change', (e) => { DP.autoClear = e.target.checked; saveDraw(); });
+  $('#drawDock').addEventListener('click', (e) => {
+    const t = e.target.closest('[data-tool]'), c = e.target.closest('[data-color]'), z = e.target.closest('[data-size]');
+    if (t) DP.tool = t.dataset.tool;
+    if (c) { DP.color = c.dataset.color; if (DP.tool === 'eraser') DP.tool = 'pen'; }
+    if (z) DP.size = +z.dataset.size;
+    if (t || c || z) { saveDraw(); renderDock(); }
+  });
+
   function enterStream() {
     S.streaming = true;
     $('#player').classList.add('streaming');
@@ -610,6 +761,8 @@
     $('#player').classList.remove('streaming', 'idle');
     $('#streamUI').hidden = true;
     $('#pStage').removeAttribute('style');
+    setDraw(false); clearDrawing();
+    $('#sTime').hidden = true;
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   }
   function applyPreset(name) { Object.assign(SP, PRESETS[name]); saveStream(); layoutStream(); wake(); }
@@ -654,13 +807,13 @@
 
   // ---------- random stream: a surprise video from each section in turn ----------
   const RCATS = [['politics', 'Politics'], ['health', 'Health'], ['liberty', 'Liberty & ideas'], ['awakening', 'Conspiracy & awakening'], ['other', 'Everything else']];
-  const RP = Object.assign({ cats: RCATS.map((c) => c[0]), len: 'any', card: true }, prefs.roulette || {});
+  const RP = Object.assign({ cats: RCATS.map((c) => c[0]), len: 'any', card: true, news: false }, prefs.roulette || {});
   const saveRoulette = () => { prefs.roulette = { ...RP }; savePrefs(); };
   let rTurn = 0;
   const rSeen = new Set((() => { try { return JSON.parse(sessionStorage.getItem('lvf.rseen')) || []; } catch { return []; } })());
 
   function rouletteCandidates(cat) {
-    return S.items.filter((i) => i.category === cat && !S.muted.has(i.sourceKey) && !prefs.off.includes(i.platform) && (LENGTHS[RP.len] || LENGTHS.any)(i));
+    return S.items.filter((i) => i.category === cat && (!RP.news || i.news) && !S.muted.has(i.sourceKey) && !prefs.off.includes(i.platform) && (LENGTHS[RP.len] || LENGTHS.any)(i));
   }
   function pickRandom() {
     const cats = RCATS.map((c) => c[0]).filter((c) => RP.cats.includes(c));
@@ -727,6 +880,7 @@
     $('#rCats').innerHTML = RCATS.map(([k, label]) => `<button class="${RP.cats.includes(k) ? 'on' : ''}" data-rcat="${k}" title="Include ${esc(label)}">${esc(label.split(' ')[0])}</button>`).join('');
     $('#rLen').value = RP.len;
     $('#rCard').checked = RP.card;
+    $('#rNews').checked = RP.news;
   }
   $('#rouletteBtn').addEventListener('click', startRoulette);
   $('#rSkip').addEventListener('click', rouletteNext);
@@ -738,6 +892,8 @@
   });
   $('#rLen').addEventListener('change', (e) => { RP.len = e.target.value; saveRoulette(); e.target.blur(); });
   $('#rCard').addEventListener('change', (e) => { RP.card = e.target.checked; saveRoulette(); });
+  $('#rNews').addEventListener('change', (e) => { RP.news = e.target.checked; saveRoulette(); });
+  $('#newsOnly').addEventListener('click', () => { prefs.newsOnly = !prefs.newsOnly; savePrefs(); render(); });
   $('#sFull').addEventListener('click', () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => toast('Full screen was blocked')); });
   $('#sDrag').addEventListener('pointerdown', (e) => startDrag(e, 'move'));
   $('#sResize').addEventListener('pointerdown', (e) => startDrag(e, 'resize'));
@@ -900,6 +1056,13 @@
       const n = +e.key;
       if (n >= 1 && n <= 8) return applyPreset(PRESET_KEYS[n - 1]);
       if (e.key === 'f') return $('#sFull').click();
+      if (e.key === 'd') return setDraw(!S.drawMode);
+      if (S.drawMode) {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); strokes.pop(); return redraw(); }
+        const tk = { p: 'pen', a: 'arrow', o: 'circle', b: 'box', e: 'eraser' }[e.key];
+        if (tk) { DP.tool = tk; saveDraw(); return renderDock(); }
+        if (e.key === 'x') return clearDrawing();
+      } else if (e.key === 'b') { SP.timebar = !SP.timebar; saveStream(); layoutStream(); return tickTime(); }
       if (e.key === 'c') { SP.caption = !SP.caption; saveStream(); return layoutStream(); }
     } else if (!$('#player').hidden && e.key === 't') return enterStream();
     if ($('#player').hidden && e.key === 'r') return startRoulette();

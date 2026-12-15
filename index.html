@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
   <header class="masthead">
@@ -50,6 +50,7 @@
       <button data-sort="heat">Controversial</button>
       <button data-sort="new">Newest</button>
     </div>
+    <button class="chip newsbtn" id="newsOnly" title="Only show videos from news outlets (Fox, CNN, AP, Reuters, Sky…) and BrightNews picks">📰 News outlets only</button>
     <div class="chips" id="platforms" aria-label="Platforms"></div>
     <div class="seg len" id="len" role="radiogroup" aria-label="Length">
       <button data-len="any" class="on">Any length</button>
@@ -137,6 +138,8 @@
         </select>
       </label>
       <label class="sfield"><input type="checkbox" id="sCaption"> Title caption</label>
+      <label class="sfield"><input type="checkbox" id="sTimeOn"> Time bar</label>
+      <button id="drawBtn" title="Draw on screen (D)">✏️ Draw</button>
       <label class="sfield"><input type="checkbox" id="sAuto"> Always open in stream mode</label>
       <div class="sgroup rgroup" id="rControls" hidden>
         <button id="rSkip" class="skip" title="Skip to another random video (N or →)">⏭ Skip</button>
@@ -149,6 +152,7 @@
           <option value="long">20 min+</option>
         </select>
         <label class="sfield"><input type="checkbox" id="rCard"> “Up next” card</label>
+        <label class="sfield"><input type="checkbox" id="rNews"> News outlets only</label>
       </div>
       <div class="sgroup">
         <button id="sPrev" title="Previous video (K)">‹ Prev</button>
@@ -162,6 +166,29 @@
     <div id="sResize" title="Drag to resize"></div>
     <div id="rUp" class="rup" hidden><span>Up next</span><b id="rUpCat"></b><i id="rUpSrc"></i></div>
     <div id="sCap" class="scap" hidden><span id="sCapSrc"></span><b id="sCapTitle"></b></div>
+    <div id="sTime" class="stime" hidden>
+      <div class="strack" id="sTrack" title="Click to jump (YouTube and Reddit videos)"><div class="sfill" id="sFill"></div></div>
+      <span class="stext" id="sText"></span>
+    </div>
+    <canvas id="drawCanvas" hidden></canvas>
+    <div id="drawDock" class="ddock" hidden>
+      <button data-tool="pen" title="Pen (P)">✏️</button>
+      <button data-tool="arrow" title="Arrow (A)">➚</button>
+      <button data-tool="circle" title="Circle (O)">◯</button>
+      <button data-tool="box" title="Box (B)">▭</button>
+      <button data-tool="eraser" title="Eraser (E)">⌫</button>
+      <span class="dsep"></span>
+      <span id="dColors"></span>
+      <span class="dsep"></span>
+      <button data-size="4" title="Thin">S</button>
+      <button data-size="8" title="Medium">M</button>
+      <button data-size="14" title="Thick">L</button>
+      <span class="dsep"></span>
+      <button id="dUndo" title="Undo (Ctrl+Z)">↶</button>
+      <button id="dClear" title="Clear all (X)">🗑</button>
+      <label class="dauto" title="Wipe drawings when the next video starts"><input type="checkbox" id="dAuto"> auto-clear</label>
+      <button id="dDone" class="done" title="Stop drawing so you can click the video again (D)">Done</button>
+    </div>
     <div id="sShield" hidden></div>
   </div>
 
@@ -203,6 +230,6 @@
     Videos belong to their creators and play from the original sites. Updated automatically every 30 minutes.
   </footer>
 
-  <script src="app.js?v=8"></script>
+  <script src="app.js?v=9"></script>
 </body>
 </html>

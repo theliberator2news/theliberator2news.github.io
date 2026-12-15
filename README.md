@@ -19,6 +19,8 @@ Everything here is free: GitHub hosts the site and runs the updater every 30 min
   - **Title caption:** an optional on-screen title in a news-style lower third (key **C**)
   - **Hidden controls:** they fade away after 2.5 seconds without mouse movement, so they don't show on stream
   - **Remembered:** your layout is saved, and "Always open in stream mode" skips the button
+  - **Time bar:** shows how far into the video you are and how much is left (key **B**). YouTube and Reddit videos show exact time and you can click the bar to jump. Other sites show an estimate marked "≈", counted from when the video opened.
+  - **✏️ Draw** (key **D**): pen, arrow, circle, box and eraser in six colours and three sizes, for marking up the video live. **Ctrl+Z** undoes, **X** clears everything, and "auto-clear" wipes the drawing when the next video starts. Press **Done** or **D** to stop drawing and click the video again.
   - **Keys:** **F** for full screen, **J/K** for next or previous, **Esc** to leave stream mode
 - **Save** videos and add private notes. Saves stay in their own browser, and **Export/Import backup** moves them to another device.
 - Filter by length: **Shorts** (YouTube Shorts, TikToks, Reels and short vertical clips, shown as tall phone-style cards), **Under 5 min**, **5–20 min** or **20 min+**. This works within each section, so Politics + Shorts gives you political shorts.
@@ -26,6 +28,7 @@ Everything here is free: GitHub hosts the site and runs the updater every 30 min
 - **Paste a link** from X, YouTube, TikTok, Instagram Reels, Rumble, Brighteon, Reddit or Streamable to save it
 - **Share publicly** (optional, see step 6): pasted links are checked for a video and for explicit content, then appear for everyone under "Shared by viewers"
 - Hide any source they don't want to see
+- **📰 News outlets only:** limits every tab, the trending bar and the Random stream to news outlets (Fox, CNN, MS NOW, NBC, ABC, CBS, Newsmax, C-SPAN, PBS, The Hill, AP, Reuters, Sky News, Al Jazeera, DW, NewsNation, Forbes Breaking News, 60 Minutes, VICE News) plus BrightNews picks
 - Use the **Explore** tab to open the latest videos for hashtags and topics on TikTok, YouTube Shorts, Instagram Reels, X, Reddit, Rumble and Brighteon. It covers politics, health, conspiracy and cover-ups, awakening and consciousness, viral clips, whatever is trending in the feed right now, and any topic typed into its search box.
 
 ---
@@ -143,6 +146,7 @@ Reddit has closed free access to its data: it blocks GitHub's servers, blocks br
 Edit `sources.json` on GitHub with the ✏️ pencil:
 
 - **YouTube**: add `{ "handle": "@ChannelHandle", "category": "politics" }`. The handle is the `@name` in the channel's YouTube address.
+- **News-only mode:** add `"news": true` to any source to include it.
 - **YouTube by channel id** (more reliable than handles): `{ "id": "UC...", "name": "Channel name", "category": "politics" }`. The id is in the channel's address after `/channel/`, or on the channel's About page under "Share channel → Copy channel ID".
 - **Reddit**: add `{ "sub": "SubredditName", "category": "politics" }`. Only video posts are kept.
 - **Brighteon**: add any Brighteon browse, category or channel page with `{ "url": "...", "category": "politics", "label": "Name" }`.

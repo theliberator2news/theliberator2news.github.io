@@ -1,16 +1,23 @@
 {
-  "_help": "Edit this file to change what the feed pulls in. Categories: politics, health, liberty, awakening, other. For YouTube, use the channel's @handle (from its YouTube page address) or, more reliably, its channel id (starts with UC). Reddit comes from PullPush, a free archive, because Reddit blocks GitHub's servers. Sources that fail are listed on the site's Sources page so you can fix or remove them.",
+  "_help": "Edit this file to change what the feed pulls in. Categories: politics, health, liberty, awakening, other. For YouTube, use the channel's @handle (from its YouTube page address) or, more reliably, its channel id (starts with UC). Reddit comes from PullPush, a free archive, because Reddit blocks GitHub's servers. To include a source in News-only mode, give it news: true like the news outlets below. Sources that fail are listed on the site's Sources page so you can fix or remove them.",
   "youtube": [
-    { "handle": "@FoxNews", "category": "politics" },
-    { "handle": "@CNN", "category": "politics" },
-    { "id": "UCaXkIU1QidjPwiAYu6GcHjg", "name": "MS NOW (MSNBC)", "category": "politics" },
-    { "handle": "@NBCNews", "category": "politics" },
-    { "handle": "@ABCNews", "category": "politics" },
-    { "handle": "@CBSNews", "category": "politics" },
-    { "id": "UCx6h-dWzJ5NpAlja1YsApdg", "name": "Newsmax", "category": "politics" },
-    { "handle": "@CSPAN", "category": "politics" },
-    { "handle": "@PBSNewsHour", "category": "politics" },
-    { "handle": "@thehill", "category": "politics" },
+    { "handle": "@FoxNews", "category": "politics", "news": true },
+    { "handle": "@CNN", "category": "politics", "news": true },
+    { "id": "UCaXkIU1QidjPwiAYu6GcHjg", "name": "MS NOW (MSNBC)", "category": "politics", "news": true },
+    { "handle": "@NBCNews", "category": "politics", "news": true },
+    { "handle": "@ABCNews", "category": "politics", "news": true },
+    { "handle": "@CBSNews", "category": "politics", "news": true },
+    { "id": "UCx6h-dWzJ5NpAlja1YsApdg", "name": "Newsmax", "category": "politics", "news": true },
+    { "handle": "@CSPAN", "category": "politics", "news": true },
+    { "handle": "@PBSNewsHour", "category": "politics", "news": true },
+    { "handle": "@thehill", "category": "politics", "news": true },
+    { "id": "UC52X5wxOL_s5yw0dQk7NtgA", "name": "Associated Press", "category": "politics", "news": true },
+    { "id": "UChqUTb7kYRX8-EiaN3XFrSQ", "name": "Reuters", "category": "politics", "news": true },
+    { "handle": "@SkyNews", "category": "politics", "news": true },
+    { "id": "UCNye-wNBqNL5ZzHSJj3l8Bg", "name": "Al Jazeera English", "category": "politics", "news": true },
+    { "id": "UCknLrEdhRCp1aegoMqRaCZg", "name": "DW News", "category": "politics", "news": true },
+    { "id": "UCCjG8NtOig0USdrT5D1FpxQ", "name": "NewsNation", "category": "politics", "news": true },
+    { "id": "UCg40OxZ1GYh3u3jBntB6DLg", "name": "Forbes Breaking News", "category": "politics", "news": true },
     { "handle": "@BreakingPoints", "category": "politics" },
     { "handle": "@TimcastIRL", "category": "politics" },
     { "handle": "@benshapiro", "category": "politics" },
@@ -65,8 +72,8 @@
     { "handle": "@lexfridman", "category": "other" },
     { "handle": "@allin", "category": "other" },
     { "handle": "@TheoVon", "category": "other" },
-    { "handle": "@60minutes", "category": "other" },
-    { "handle": "@VICENews", "category": "other" }
+    { "handle": "@60minutes", "category": "other", "news": true },
+    { "handle": "@VICENews", "category": "other", "news": true }
   ],
   "reddit": [
     { "sub": "PoliticalVideo", "category": "politics" },
@@ -127,10 +134,10 @@
   },
   "community": {
     "_help": "Optional public sharing. See README step 5. Leave blank to turn it off.",
-    "formUrl": "https://docs.google.com/forms/d/e/1FAIpQLSdV8V_WgNINj86UGH-wmLxq49mP_rBb8_YElXIEhacE9pmNSw/viewform",
-    "formLinkField": "entry.2112938057",
-    "formCategoryField": "entry.558737190",
-    "sheetCsvUrl": "https://docs.google.com/spreadsheets/d/e/2PACX-1vTw0cxUQSevRXnrDMFpunWrm-vNSO-agf6KTLIFOZovBPo2lSalE_pw7Pku3fZBSHCZQHL6nUxqswOC/pub?gid=762927831&single=true&output=csv"
+    "formUrl": "",
+    "formLinkField": "",
+    "formCategoryField": "",
+    "sheetCsvUrl": ""
   },
   "settings": {
     "keepDays": 7,
