@@ -1,0 +1,70 @@
+name: Update videos and publish site
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"   # every 30 minutes (GitHub sometimes runs these a little late)
+  workflow_dispatch:          # lets you press "Run workflow" by hand
+  push:
+    branches: [main]          # republish right away when you edit a file
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Work out the site address
+        run: |
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          repo="${GITHUB_REPOSITORY#*/}"
+          if [ "${repo,,}" = "${owner}.github.io" ]; then base="https://${owner}.github.io"; else base="https://${owner}.github.io/${repo}"; fi
+          echo "PREVIOUS_FEED_URL=${base}/data/feed.json" >> "$GITHUB_ENV"
+
+      - name: Collect new videos
+        env:
+          REDDIT_CLIENT_ID: ${{ secrets.REDDIT_CLIENT_ID }}
+          REDDIT_CLIENT_SECRET: ${{ secrets.REDDIT_CLIENT_SECRET }}
+        run: node scripts/update.mjs
+
+      - name: Assemble site
+        run: |
+          mkdir -p _site/data
+          cp index.html style.css app.js favicon.svg _site/
+          cp data/feed.json _site/data/feed.json
+          touch _site/.nojekyll
+
+      - name: Keep the schedule alive
+        # GitHub pauses scheduled jobs in repos with no commits for 60 days. This makes a tiny commit every ~50 days.
+        run: |
+          last=$(git log -1 --format=%ct)
+          if [ $(( $(date +%s) - last )) -gt $(( 50 * 86400 )) ]; then
+            date -u > .github/keepalive.txt
+            git config user.name "feed-bot"
+            git config user.email "feed-bot@users.noreply.github.com"
+            git add .github/keepalive.txt
+            git commit -m "keep scheduled updates running"
+            git push
+          fi
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
